@@ -30,6 +30,25 @@ importers:
         specifier: ^5.0.0
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(tsx@4.23.15))
 
+  agents:
+    dependencies:
+      '@recourse/shared':
+        specifier: workspace:*
+        version: link:../packages/shared
+      '@recourse/x402-escrow':
+        specifier: workspace:*
+        version: link:../packages/x402-escrow
+      viem:
+        specifier: ~2.58.0
+        version: 2.58.8(typescript@6.0.3)(zod@4.6.7)
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+    devDependencies:
+      '@recourse/testkit':
+        specifier: workspace:*
+        version: link:../packages/testkit
+
   packages/hedera:
     dependencies:
       '@recourse/x402-escrow':
