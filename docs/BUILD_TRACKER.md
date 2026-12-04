@@ -5,17 +5,23 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 ## Snapshot
 
 - Repository started 2026-12-04 (clean-room rebuild, D-001). All code written after kickoff (Dec 3, 17:00 UTC).
-- Steps 1 and 2 done. Steps 4 and 5 done locally (demo:local and sybil:local pass). Step 3 half done on Hedera testnet: probe passed, escrow deployed and associated, agents funded with HBAR (D-007). The real happy path, refund and testnet demo wait for USDC: the deployer holds 70 HBAR but the mirror node shows no USDC transfer to it at 08:02 UTC. Next: hosting at $0 (Q19 answer), the outside-buyer example, API and announcement docs, then ENS.
-- Test status: forge 64/64 (incl. invariants and the gas gate) | vitest 77/77 (shared 7, scorer 10, x402-escrow 36, hedera 9, agents 15) | demo:local and sybil:local pass | lint and typecheck clean.
+- Steps 1 and 2 done. Steps 4 and 5 done locally (demo:local and sybil:local pass). Step 3 half done on Hedera testnet: probe passed, escrow deployed and associated, agents funded with HBAR (D-007). The real happy path, refund, double scam and third-buyer refusal wait for USDC: the deployer holds HBAR but the mirror node shows no USDC transfer to it (last checked 08:26 UTC). Hosting at $0 is built (D-008, signups pending), the outside-buyer example, API.md and ANNOUNCEMENT.md are done, ENS phase 1 dry run passes (D-010; execution waits for Sepolia USDC). Next: dashboard, ENS phase 2.
+- Test status: forge 64/64 (contracts unchanged this session) | vitest 78/78 (shared 7, scorer 10, x402-escrow 37, hedera 9, agents 15) | demo:local (now with the outside-buyer example) and sybil:local pass | lint and typecheck clean.
 
 ## Build order (architect, 2026-12-04)
 
 1. [x] Scaffold: pnpm monorepo per brief 3.1, shared config with zod env, CI (lint, typecheck, tests, gitleaks), pre-commit secret scan (D-002)
 2. [x] Contracts: RecourseEscrow + RecourseEscrowHedera (owner-only associate), TestUSD, unit/fuzz/invariant tests, gas under 600k per path (D-003)
 3. [~] Hedera testnet: probe done (D-007), escrow deployed at 100 bps and associated, receivability asserted, agents funded with 5 HBAR each. BLOCKED on USDC: the deployer (0.0.11725088) has no USDC on the mirror node. Once it lands: `pnpm testnet:check` (prints the faucet sender), `pnpm testnet:bootstrap --execute` (USDC grants), `pnpm testnet:first-proof --execute`, `pnpm testnet:demo --execute`.
-4. [~] x402-escrow (server, client, firewall, purchase intents, claim signature, receivability checks), agents (judge with SSRF protection, prober, shady, diligence, rule-based buyer), demo:local, testnet:demo. Done except the real `pnpm testnet:demo --execute` (BLOCKED on funding; dry run tested). D-004, D-006
-5. [x] Scorer (asymmetric evidence, confidence, buyer standing, minimum amount, mainnet-priced cost to fake, demo-agent exemptions, faucet ignore list), sybil:local (D-005). Faucet sender for `SCORER_IGNORE_FUNDERS` is a TODO until the deployer has been funded from the faucet.
-6. [ ] ENS phase 1 then 2, dashboard, hosting config, ANNOUNCEMENT.md, Gemini brain, Tachi
+4. [~] x402-escrow (server, client, firewall, purchase intents, claim signature, receivability checks), agents (judge with SSRF protection, prober, shady, diligence, rule-based buyer), demo:local, testnet:demo. Done except the real `pnpm testnet:demo --execute` (BLOCKED on USDC; dry run tested). It now runs Q17 on testnet: buyer and Diligence's wallet scammed by Shady at once, then a fresh unfunded third buyer refused (D-009). D-004, D-006
+5. [x] Scorer (asymmetric evidence, confidence, buyer standing, minimum amount, mainnet-priced cost to fake, demo-agent exemptions, faucet ignore list), sybil:local (D-005). Faucet sender for `SCORER_IGNORE_FUNDERS` is a TODO until the Circle USDC lands (`testnet:check` prints it).
+6. Reordered by the architect (2026-12-04, session 2):
+   - [x] Hosting at $0: `pnpm agents:serve`, Upstash Redis stores, `render.yaml` (free), `/health` for UptimeRobot (D-008). Developer signups: `docs/HOSTING.md`.
+   - [x] Outside-buyer example `scripts/examples/buy-report.ts` (viem only), run by `demo:local` as an outside buyer (PE-D-029)
+   - [x] `docs/API.md` (curl and cast walkthrough), `docs/ANNOUNCEMENT.md` (placeholders marked `[[PLACEHOLDER: ...]]`)
+   - [~] ENS phase 1: `pnpm ens:setup` dry run passes (D-010). Execute waits for about 8 Sepolia USDC on the ENS owner.
+   - [ ] ENS phase 2 (owned subnames, `authorizeTextRoles` grant to the scorer), then the dashboard
+   - [ ] Gemini brain, Tachi
 
 ## Gas (cold, D-003)
 
@@ -59,7 +65,8 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 
 ## Open questions for the architect
 
-(none yet)
+1. Push: the developer's global rule is that Claude never runs `git push`, so the developer pushes. Is that the intended workflow from now on?
+2. ENSIP-25 `agent-registration` needs the agents registered in the official ERC-8004 Identity Registry on Hedera testnet. Do it with the HBAR the agents already hold (one `register` and one `setAgentWallet` each), or skip ENSIP-25?
 
 ## Session log
 
@@ -81,3 +88,13 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 - `testnet:bootstrap --execute`: escrow deployed at 100 bps and associated explicitly; escrow and fee recipient assert as receivable; five agent accounts created with 5 HBAR each; world config written. USDC grants skipped (deployer has none).
 - Script fixes: HTS `balanceOf` reverts for missing accounts (read as 0); bootstrap skips unaffordable grants. An `EXIT=0` after a failed probe was my WSL invocation (`wsl.exe` without `-e` expanded `$?` in an outer shell), not the scripts.
 - Push: not run by Claude (developer's global rule); the developer pushes.
+- Hosting at $0 (D-008): Upstash REST stores behind the existing interfaces (one new test), testnet agent wiring shared by `testnet:demo` and the new `agents:serve`, `render.yaml` on the free plan, `docs/HOSTING.md` with the signup steps. Local smoke run of `agents:serve` against Hedera testnet: `/health` ok, verifier root ok, Shady answers 402.
+- `testnet:demo` now does Q17 on testnet (D-009). Dry run stops on the missing USDC as it should.
+- Outside-buyer example (`scripts/examples/buy-report.ts`, viem only) runs in `demo:local` as an outside buyer and releases; `docs/API.md` and `docs/ANNOUNCEMENT.md` written.
+- ENS phase 1 (D-010): `pnpm ens:setup` dry run passes (resolver deploy and commit simulated on Sepolia); execution waits for Sepolia USDC (about 8 USDC). Phase 2's scoped grant is `authorizeTextRoles` on the deployed resolver.
+- Tooling note: Foundry (`~/.foundry/bin`) is not on PATH in any WSL shell rc; anvil tests fail with `spawn anvil ENOENT` unless it is added.
+
+## Timeline notes
+
+- Kickoff: 2026-12-03 17:00 UTC. First commit of this repository: 2026-12-04 (session 1). No code predates kickoff (D-001).
+- First push of the rebuild: PENDING (the developer pushes; record the UTC time here when it succeeds, `git log origin/main -1 --format=%cI` shows the last pushed commit).
