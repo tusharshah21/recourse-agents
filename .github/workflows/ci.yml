@@ -13,12 +13,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
+      # anvil runs the end-to-end tests; forge builds the artifacts they deploy
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.10.1
+      - run: forge build
+        working-directory: contracts
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: generated ABIs are current
+        run: node scripts/gen-abi.mjs && git diff --exit-code packages/shared/src/abi.ts
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test

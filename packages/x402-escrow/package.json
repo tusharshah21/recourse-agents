@@ -1,0 +1,21 @@
+{
+  "name": "@recourse/x402-escrow",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@recourse/shared": "workspace:*",
+    "viem": "~2.58.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@recourse/testkit": "workspace:*"
+  }
+}

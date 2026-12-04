@@ -39,6 +39,40 @@ importers:
         specifier: ^4.1.0
         version: 4.6.7
 
+  packages/testkit:
+    dependencies:
+      '@recourse/shared':
+        specifier: workspace:*
+        version: link:../shared
+      viem:
+        specifier: ~2.58.0
+        version: 2.58.8(typescript@6.0.3)(zod@4.6.7)
+
+  packages/x402-escrow:
+    dependencies:
+      '@recourse/shared':
+        specifier: workspace:*
+        version: link:../shared
+      viem:
+        specifier: ~2.58.0
+        version: 2.58.8(typescript@6.0.3)(zod@4.6.7)
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+    devDependencies:
+      '@recourse/testkit':
+        specifier: workspace:*
+        version: link:../testkit
+
+  scripts:
+    dependencies:
+      '@recourse/shared':
+        specifier: workspace:*
+        version: link:../packages/shared
+      viem:
+        specifier: ~2.58.0
+        version: 2.58.8(typescript@6.0.3)(zod@4.6.7)
+
 packages:
 
   '@adraffy/ens-normalize@1.11.1':
