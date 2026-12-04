@@ -1,14 +1,14 @@
 // pnpm testnet:demo [--execute]: the demo story on Hedera testnet with real USDC: one happy path (a report from
 // Diligence, which buys a probe from the Prober) and one refund (Shady's junk rejected by the verifier). The agents
-// run on this machine, so for this run only the https checks are relaxed (Q20); the run says so.
+// run on this machine, so for this run only the https checks are relaxed (Q20); the run says so. Q17: two buyers are
+// scammed by Shady at once, then a third buyer is refused on the grounded score.
 import { join } from "node:path";
-import { buyerPolicy, checkAgent, startAgents } from "@recourse/agents";
-import { mirrorFunders } from "@recourse/hedera";
-import { Scorer, defaultParams, type ChainSource } from "@recourse/scorer";
-import { createLogger, StaticDirectory } from "@recourse/shared";
+import { checkAgent } from "@recourse/agents";
 import { readWorld } from "@recourse/shared/world";
-import { BuyerClient, FileIntentStore, type PurchaseResult } from "@recourse/x402-escrow";
-import { parseUnits } from "viem";
+import { BuyerClient, FileIntentStore, MemoryIntentStore, type PurchaseResult } from "@recourse/x402-escrow";
+import { createWalletClient, http } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { startTestnetAgents } from "./agents";
 import { assertHedera, banner, EXECUTE, link, ROOT, testnet, usd, usdcBalance } from "./common";
 
 const PORT = 8787;
@@ -33,58 +33,17 @@ async function main() {
   }
   console.log("Q20: agents run locally over http; the buyer's https check and the verifier's private-address block are relaxed for this run only.");
   if (!EXECUTE) {
-    console.log("would run: buyer -> Diligence report on the Prober (Diligence buys a probe), then buyer -> Shady (verifier rejects, refund)");
+    console.log("would run: buyer -> Diligence report on the Prober (Diligence buys a probe); buyer and Diligence -> Shady at once (verifier rejects, two refunds); a third buyer refused");
     return;
   }
 
-  const log = createLogger("testnet-demo", "warn");
-  const base = `http://127.0.0.1:${PORT}`;
-  const directory = new StaticDirectory(world.agents.filter((a) => a.role !== "buyer").map((a) => ({ name: a.name, address: a.address, endpoint: `${base}/${a.name}` })));
-  const src: ChainSource = {
-    reader: t.reader,
-    escrow: world.escrow,
-    token: world.token,
-    identityRegistry: world.identityRegistry,
-    reputationRegistry: world.reputationRegistry,
-    fromBlock: BigInt(world.fromBlock),
-    logChunk: 1000n, // the Hedera JSON-RPC relay caps eth_getLogs ranges
-  };
-  const params = defaultParams(6, {
-    trustedEvaluators: world.trustedEvaluators,
-    ignoreFunders: world.ignoreFunders,
-    demoAgentExemptions: world.agents.filter((a) => a.demoAgent).map((a) => a.address),
-  });
-  const scorer = new Scorer(src, params, mirrorFunders(t.mirror, world.token, world.escrow), 5000);
-  const policy = buyerPolicy({
-    mode: "testnet",
-    chainId: 296,
-    escrow: world.escrow,
-    token: world.token,
-    evaluators: world.trustedEvaluators,
-    perCallCap: parseUnits(t.env.BUYER_PER_CALL_CAP, 6),
-    dailyCap: parseUnits(t.env.BUYER_DAILY_CAP, 6),
-    minGroundedScore: t.env.BUYER_MIN_GROUNDED_SCORE,
-    quoteMedianMultiplier: t.env.BUYER_QUOTE_MEDIAN_MULTIPLIER,
-    allowInsecureHttp: true, // Q20
-  });
   const dataDir = join(ROOT, t.env.DATA_DIR, "testnet-demo");
-  const agents = await startAgents({
+  const { agents, directory, scorer, policy, log } = await startTestnetAgents(t, world, {
     port: PORT,
-    chainId: 296,
-    reader: t.reader,
-    escrow: world.escrow,
-    token: world.token,
-    wallets: { diligence: t.wallet("DILIGENCE"), prober: t.wallet("PROBER"), shady: t.wallet("SHADY"), judge: t.wallet("JUDGE") },
-    directory,
-    scorer,
+    publicUrl: `http://127.0.0.1:${PORT}`,
+    local: true,
     dataDir,
-    canReceive: t.canReceive,
-    allowLocal: true, // Q20
-    prices: { diligence: parseUnits(t.env.DILIGENCE_PRICE, 6), prober: parseUnits(t.env.PROBER_PRICE, 6), shady: 30_000n },
-    maxSanePrice: 1_000_000n,
-    balanceFloor: parseUnits(t.env.DILIGENCE_BALANCE_FLOOR, 6),
-    diligencePolicy: policy,
-    log,
+    logLevel: "warn",
   });
   try {
     const buyer = new BuyerClient({
@@ -108,14 +67,35 @@ async function main() {
     };
     const happy = await checkAgent(buyer, directory, "diligence", "prober");
     show("Happy path (buyer -> Diligence, report on the Prober)", happy);
-    const scam = await checkAgent(buyer, directory, "shady", "prober");
-    show("Scam path (buyer -> Shady)", scam);
+    // Q17: two buyers hire Shady at the same time (the second is the Diligence agent's own buyer client, so no extra
+    // funded key is needed); then a third, fresh and unfunded, buyer must be refused by its firewall before paying.
+    const scams = await Promise.all([checkAgent(buyer, directory, "shady", "prober"), checkAgent(agents.diligenceBuyer, directory, "shady", "prober")]);
+    show("Scam path (buyer -> Shady)", scams[0]);
+    show("Scam path, concurrent (Diligence's wallet -> Shady)", scams[1]);
+    const third = await checkAgent(
+      new BuyerClient({
+        wallet: createWalletClient({ chain: t.chain, transport: http(t.env.HEDERA_RPC_URL), account: privateKeyToAccount(generatePrivateKey()) }),
+        reader: t.reader,
+        policy,
+        intents: new MemoryIntentStore(),
+        directory,
+        scoreOf: (a) => scorer.scoreOf(a),
+        medianPriceOf: (a) => scorer.medianPriceOf(a),
+        canReceive: t.canReceive,
+        log: log.child("third-buyer"),
+      }),
+      directory,
+      "shady",
+      "prober",
+    );
+    const refused = third.status === "refused" && (third.decision?.refusedBy ?? []).includes("min-grounded-score");
+    console.log(`\nThird buyer -> Shady: ${third.status} (${third.reason ?? ""}): ${refused ? "refused on the grounded score before paying" : "NOT REFUSED"}`);
     for (const name of ["diligence", "prober", "shady"]) {
       const s = await scorer.score(byRole(name).address);
       console.log(`${name.padEnd(10)} grounded ${s.grounded.score.toFixed(1)} (${s.grounded.label}), ${s.grounded.countedReceipts} receipts`);
     }
     console.log(`\nescrow ${link.contract(world.escrow)}`);
-    if (happy.status !== "released" || scam.status !== "refunded") process.exitCode = 1;
+    if (happy.status !== "released" || scams.some((s) => s.status !== "refunded") || !refused) process.exitCode = 1;
   } finally {
     await agents.close();
   }
