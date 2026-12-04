@@ -100,7 +100,8 @@ export function mirrorFunders(mirror: Mirror, token: Address, escrow: Address) {
 export function mirrorReceivability(mirror: Mirror): ReceivabilityCheck {
   return async (account: Address, token: Address): Promise<Receivability> => {
     const tokenId = entityIdOf(token);
-    if (!tokenId) return { ok: false, reason: `${token} is not an HTS token address` };
+    // A plain ERC-20 contract (TestUSD, D-012) has no association: transfers to any existing account land.
+    if (!tokenId) return { ok: true, reason: `${token} is an EVM ERC-20, not an HTS token: no association needed` };
     const acc = await mirror.account(account);
     if (!acc) return { ok: false, reason: `${account} does not exist on Hedera` };
     const rels = await mirror.tokenRelationships(acc.account);

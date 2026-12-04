@@ -24,7 +24,7 @@ async function main() {
   if (have < 2n * AMOUNT) throw new Error(`buyer has ${usd(have)}, needs ${usd(2n * AMOUNT)}`);
   const feeRecipient = await t.reader.readContract({ address: escrow, abi: recourseEscrowAbi, functionName: "feeRecipient" });
   for (const a of [escrow, seller, feeRecipient]) {
-    const r = await t.canReceive(a, t.usdc);
+    const r = await t.canReceive(a, t.token);
     if (!r.ok) throw new Error(`${a} cannot receive USDC (${r.reason}); refusing to fund a job that could get stuck`);
   }
   console.log(`buyer ${buyer} (${usd(have)}), seller ${seller}, verifier ${judge}, escrow ${escrow}`);
@@ -48,12 +48,12 @@ async function main() {
   };
   const now = async () => (await t.reader.getBlock()).timestamp;
 
-  await send("approve", await b.writeContract({ address: t.usdc, abi: erc20Abi, functionName: "approve", args: [escrow, 2n * AMOUNT] }));
+  await send("approve", await b.writeContract({ address: t.token, abi: erc20Abi, functionName: "approve", args: [escrow, 2n * AMOUNT] }));
 
   console.log("\nHappy path");
   const n1 = toHex(randomBytes(32));
   const spec1 = keccak256(stringToBytes(`recourse first proof: happy path ${new Date().toISOString()}`));
-  await send("createJob", await b.writeContract({ address: escrow, abi: recourseEscrowAbi, functionName: "createJob", args: [seller, t.usdc, AMOUNT, spec1, (await now()) + 600n, 120, judge, n1] }));
+  await send("createJob", await b.writeContract({ address: escrow, abi: recourseEscrowAbi, functionName: "createJob", args: [seller, t.token, AMOUNT, spec1, (await now()) + 600n, 120, judge, n1] }));
   const job1 = await t.reader.readContract({ address: escrow, abi: recourseEscrowAbi, functionName: "jobIdFor", args: [buyer, n1] });
   await send("submitDelivery", await s.writeContract({ address: escrow, abi: recourseEscrowAbi, functionName: "submitDelivery", args: [job1, keccak256(stringToBytes("first proof delivery"))] }));
   console.log(`  ${receiptOf(await send("release", await b.writeContract({ address: escrow, abi: recourseEscrowAbi, functionName: "release", args: [job1] })))}`);
@@ -62,7 +62,7 @@ async function main() {
   const n2 = toHex(randomBytes(32));
   const spec2 = keccak256(stringToBytes(`recourse first proof: refund ${new Date().toISOString()}`));
   const deadline = (await now()) + 45n;
-  await send("createJob", await b.writeContract({ address: escrow, abi: recourseEscrowAbi, functionName: "createJob", args: [seller, t.usdc, AMOUNT, spec2, deadline, 120, judge, n2] }));
+  await send("createJob", await b.writeContract({ address: escrow, abi: recourseEscrowAbi, functionName: "createJob", args: [seller, t.token, AMOUNT, spec2, deadline, 120, judge, n2] }));
   const job2 = await t.reader.readContract({ address: escrow, abi: recourseEscrowAbi, functionName: "jobIdFor", args: [buyer, n2] });
   process.stdout.write("  waiting for the deadline");
   while ((await now()) <= deadline) {

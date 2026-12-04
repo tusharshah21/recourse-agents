@@ -9,6 +9,9 @@ import { createPublicClient, createWalletClient, erc20Abi, formatUnits, http, no
 import { privateKeyToAccount } from "viem/accounts";
 
 export const EXECUTE = process.argv.includes("--execute");
+/** Run on TestUSD instead of Circle USDC (D-012 fallback): never outside revenue, labelled "demo token" everywhere. */
+export const DEMO_TOKEN = process.argv.includes("--demo-token");
+export const TOKEN_LABEL = DEMO_TOKEN ? "TestUSD (demo token)" : "USDC";
 export const ROOT = repoRoot();
 
 export type RoleKey = "DEPLOYER" | "BUYER" | "DILIGENCE" | "PROBER" | "SHADY" | "JUDGE";
@@ -23,8 +26,8 @@ export function testnet() {
   const account = (role: RoleKey) => privateKeyToAccount(key(role), { nonceManager });
   const wallet = (role: RoleKey) => createWalletClient({ chain, transport, account: account(role) });
   const mirror = new Mirror(env.HEDERA_MIRROR_URL);
-  const usdc = env.HEDERA_STABLECOIN_ADDRESS;
-  return { env, chain, reader, account, wallet, mirror, usdc, canReceive: mirrorReceivability(mirror) };
+  const token = DEMO_TOKEN ? need(env, "HEDERA_TESTUSD_ADDRESS") : env.HEDERA_STABLECOIN_ADDRESS;
+  return { env, chain, reader, account, wallet, mirror, token, canReceive: mirrorReceivability(mirror) };
 }
 export type Testnet = ReturnType<typeof testnet>;
 
@@ -36,14 +39,14 @@ export async function assertHedera(t: Testnet): Promise<void> {
 /** USDC balance; 0 for an address with no Hedera account yet (HTS balanceOf reverts INVALID_ACCOUNT_ID there). */
 export async function usdcBalance(t: Testnet, who: Address): Promise<bigint> {
   try {
-    return await t.reader.readContract({ address: t.usdc, abi: erc20Abi, functionName: "balanceOf", args: [who] });
+    return await t.reader.readContract({ address: t.token, abi: erc20Abi, functionName: "balanceOf", args: [who] });
   } catch (e) {
     if ((e as Error).message.includes("INVALID_ACCOUNT_ID")) return 0n;
     throw e;
   }
 }
 
-export const usd = (v: bigint) => `${formatUnits(v, 6)} USDC`;
+export const usd = (v: bigint) => `${formatUnits(v, 6)} ${TOKEN_LABEL}`;
 export const hbar = (tinybars: bigint | null) => (tinybars === null ? "no account" : `${formatUnits(tinybars, 8)} HBAR`);
 export const link = hashscan;
 
@@ -64,4 +67,5 @@ export function setEnvLines(values: Partial<Record<keyof Env, string>>): void {
 
 export function banner(title: string): void {
   console.log(`\n== ${title} ${EXECUTE ? "(EXECUTE: sends transactions)" : "(dry run: reads only; add --execute to send)"}`);
+  if (DEMO_TOKEN) console.log("DEMO TOKEN RUN: TestUSD, not Circle USDC. Not outside revenue; rerun with USDC once it lands (D-012).");
 }

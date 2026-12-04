@@ -8,7 +8,7 @@ const MIN_DEPLOYER_USDC = 3_000_000n; // 3 USDC (buyer 2 + diligence 0.5 + proof
 async function main() {
   const t = testnet();
   await assertHedera(t);
-  console.log(`Hedera testnet via ${t.env.HEDERA_RPC_URL}; mirror ${t.env.HEDERA_MIRROR_URL}; USDC ${t.usdc}`);
+  console.log(`Hedera testnet via ${t.env.HEDERA_RPC_URL}; mirror ${t.env.HEDERA_MIRROR_URL}; USDC ${t.token}`);
 
   let ready = true;
   for (const role of ["DEPLOYER", ...AGENT_ROLES] as RoleKey[]) {
@@ -16,7 +16,7 @@ async function main() {
     const acc = await t.mirror.account(a);
     const tinybars = acc ? await t.mirror.hbarBalance(acc.account) : null;
     const bal = acc ? await usdcBalance(t, a) : 0n;
-    const recv = acc ? await t.canReceive(a, t.usdc) : { ok: false, reason: "no account yet" };
+    const recv = acc ? await t.canReceive(a, t.token) : { ok: false, reason: "no account yet" };
     const funder = acc ? await t.mirror.firstTokenSender(acc.account, "0.0.429274") : null;
     console.log(
       `${role.padEnd(9)} ${a} ${acc?.account ?? "NOT FOUND"} | ${hbar(tinybars)} | ${usd(bal)} | can receive USDC: ${recv.ok ? "yes" : "no"} (${recv.reason})${funder ? ` | first USDC from ${funder}` : ""}`,
@@ -35,7 +35,7 @@ async function main() {
       t.reader.readContract({ address: escrow, abi: recourseEscrowAbi, functionName: "feeBps" }),
       t.reader.readContract({ address: escrow, abi: recourseEscrowAbi, functionName: "feeRecipient" }),
     ]);
-    const [e, f] = await Promise.all([t.canReceive(escrow, t.usdc), t.canReceive(feeRecipient, t.usdc)]);
+    const [e, f] = await Promise.all([t.canReceive(escrow, t.token), t.canReceive(feeRecipient, t.token)]);
     console.log(`\nEscrow ${escrow}: fee ${feeBps} bps to ${feeRecipient}`);
     console.log(`  escrow can receive USDC: ${e.ok} (${e.reason}); fee recipient: ${f.ok} (${f.reason})`);
     console.log(`  ${link.contract(escrow)}`);

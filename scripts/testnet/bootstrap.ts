@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { recourseEscrowAbi } from "@recourse/shared";
 import { readWorld, type WorldConfig } from "@recourse/shared/world";
 import { erc20Abi, getAddress } from "viem";
-import { AGENT_ROLES, assertHedera, banner, EXECUTE, hbar, link, ROOT, setEnvLines, testnet, usd, usdcBalance } from "./common";
+import { DEMO_TOKEN, AGENT_ROLES, assertHedera, banner, EXECUTE, hbar, link, ROOT, setEnvLines, testnet, usd, usdcBalance } from "./common";
 import { associateEscrow, deploy, sendHbar, waitReceivable } from "./hts";
 
 const AGENT_HBAR = "5";
@@ -13,6 +13,7 @@ const MIN_AGENT_TINYBARS = 2n * 10n ** 8n;
 const USDC_GRANTS: Partial<Record<(typeof AGENT_ROLES)[number], bigint>> = { BUYER: 2_000_000n, DILIGENCE: 500_000n };
 
 async function main() {
+  if (DEMO_TOKEN) throw new Error("--demo-token is only for first-proof and testnet:demo (D-012)");
   const t = testnet();
   banner("testnet:bootstrap");
   await assertHedera(t);
@@ -23,7 +24,7 @@ async function main() {
 
   const feeBps = t.env.ESCROW_FEE_BPS;
   const feeRecipient = t.env.ESCROW_FEE_RECIPIENT ?? deployer;
-  const allowed = [t.usdc];
+  const allowed = [t.token];
 
   // 1. Escrow
   let escrow = t.env.HEDERA_ESCROW_ADDRESS;
@@ -79,11 +80,11 @@ async function main() {
       console.log(`${role}: ${usd(have)}; deployer has only ${usd(pool)}, skipping this grant (rerun after the faucet USDC lands)`);
       continue;
     }
-    const recv = await waitReceivable(t, a, t.usdc, true, EXECUTE ? 45_000 : 0);
+    const recv = await waitReceivable(t, a, t.token, true, EXECUTE ? 45_000 : 0);
     console.log(`${role}: ${usd(have)}; ${EXECUTE ? "sending" : "would send"} ${usd(grant - have)} (can receive: ${recv.ok}, ${recv.reason})`);
     if (EXECUTE) {
       if (!recv.ok) throw new Error(`${role} cannot receive USDC: ${recv.reason}`);
-      const hash = await t.wallet("DEPLOYER").writeContract({ address: t.usdc, abi: erc20Abi, functionName: "transfer", args: [a, grant - have] });
+      const hash = await t.wallet("DEPLOYER").writeContract({ address: t.token, abi: erc20Abi, functionName: "transfer", args: [a, grant - have] });
       const r = await t.reader.waitForTransactionReceipt({ hash });
       if (r.status !== "success") throw new Error(`USDC grant to ${role} failed: ${link.tx(hash)}`);
       console.log(`  ${link.tx(hash)}`);
@@ -110,7 +111,7 @@ async function main() {
       rpcUrl: t.env.HEDERA_RPC_URL,
       explorer: "hashscan-testnet",
       escrow: getAddress(escrow),
-      token: t.usdc,
+      token: t.token,
       tokenSymbol: "USDC",
       tokenDecimals: 6,
       identityRegistry: t.env.ERC8004_IDENTITY_REGISTRY,

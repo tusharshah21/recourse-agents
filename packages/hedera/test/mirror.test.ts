@@ -71,8 +71,10 @@ describe("mirrorReceivability", () => {
     expect((await mirrorReceivability(m)(ALICE, USDC)).ok).toBe(true);
   });
 
-  it("refuses a token that is not an HTS address", async () => {
-    expect((await mirrorReceivability(fakeMirror({}))(ALICE, ALICE)).ok).toBe(false);
+  it("needs no association for a plain ERC-20 (not an HTS address), D-012", async () => {
+    const r = await mirrorReceivability(fakeMirror({}))(ALICE, ALICE);
+    expect(r.ok).toBe(true);
+    expect(r.reason).toMatch(/not an HTS token/);
   });
 });
 

@@ -1,7 +1,7 @@
 // The Hedera testnet agents service, shared by testnet:demo (agents on this machine, Q20) and agents:serve (hosted).
 import { buyerPolicy, startAgents } from "@recourse/agents";
-import { mirrorFunders } from "@recourse/hedera";
-import { Scorer, defaultParams, type ChainSource } from "@recourse/scorer";
+import { entityIdOf, mirrorFunders } from "@recourse/hedera";
+import { Scorer, defaultParams, logFunders, type ChainSource } from "@recourse/scorer";
 import { createLogger, StaticDirectory } from "@recourse/shared";
 import type { WorldConfig } from "@recourse/shared/world";
 import type { Upstash } from "@recourse/x402-escrow";
@@ -39,7 +39,10 @@ export async function startTestnetAgents(t: Testnet, world: WorldConfig, o: Test
     ignoreFunders: world.ignoreFunders,
     demoAgentExemptions: world.agents.filter((a) => a.demoAgent).map((a) => a.address),
   });
-  const scorer = new Scorer(src, params, mirrorFunders(t.mirror, world.token, world.escrow), 5000);
+  // HTS tokens: first funders from the mirror node (faucet transfers are not EVM logs). A plain ERC-20 (the D-012
+  // demo token): its Transfer logs from the escrow's deploy block.
+  const funders = entityIdOf(world.token) ? mirrorFunders(t.mirror, world.token, world.escrow) : logFunders(src, BigInt(world.fromBlock));
+  const scorer = new Scorer(src, params, funders, 5000);
   const policy = buyerPolicy({
     mode: "testnet",
     chainId: 296,

@@ -9,7 +9,7 @@ import { BuyerClient, FileIntentStore, MemoryIntentStore, type PurchaseResult } 
 import { createWalletClient, http } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { startTestnetAgents } from "./agents";
-import { assertHedera, banner, EXECUTE, link, ROOT, testnet, usd, usdcBalance } from "./common";
+import { assertHedera, banner, DEMO_TOKEN, EXECUTE, link, ROOT, testnet, TOKEN_LABEL, usd, usdcBalance } from "./common";
 
 const PORT = 8787;
 const NEEDS = { BUYER: 200_000n, DILIGENCE: 200_000n }; // 0.2 USDC each
@@ -18,8 +18,10 @@ async function main() {
   const t = testnet();
   banner("testnet:demo");
   await assertHedera(t);
-  const world = readWorld(join(ROOT, ".recourse", "world.testnet.json"));
-  if (!world) throw new Error(".recourse/world.testnet.json is missing: run pnpm testnet:bootstrap --execute first");
+  const recorded = readWorld(join(ROOT, ".recourse", "world.testnet.json"));
+  if (!recorded) throw new Error(".recourse/world.testnet.json is missing: run pnpm testnet:bootstrap --execute first");
+  // D-012: the demo token is allowlisted for this run only (the buyer policy and sellers take the world's token).
+  const world = DEMO_TOKEN ? { ...recorded, token: t.token, tokenSymbol: TOKEN_LABEL } : recorded;
   const byRole = (role: string) => world.agents.find((a) => a.role === role)!;
 
   for (const [role, need] of Object.entries(NEEDS) as ["BUYER" | "DILIGENCE", bigint][]) {
