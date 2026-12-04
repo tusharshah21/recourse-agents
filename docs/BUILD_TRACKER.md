@@ -21,6 +21,17 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 | 09:17 testnet:demo, run 2 | Shady scams two buyers at once; the verifier rejects both, both refunded | buyer: [createJob](https://hashscan.io/testnet/transaction/0x906cbbb4b50b7b35885c63ad44d0ab13d360cdc9998bffda4a56da2823dbf430), [reject](https://hashscan.io/testnet/transaction/0x4c79c532e43adede6175ce5b127ece3e7de21e88d5b83f75e7a89f6a99f96bdd); Diligence's wallet: [createJob](https://hashscan.io/testnet/transaction/0xf60429f886d7515ab699b30079285318e1938c44afa376a220db120924722bb3), [reject](https://hashscan.io/testnet/transaction/0xa7f2770167e2ce6702e1c7651725a46cd7483ba735873914546c2704e872ce36) |
 | 09:17 testnet:demo, run 2 | Third buyer refused by min-grounded-score before paying (Shady grounded 32.5, low; nothing on chain by design) | output only |
 
+## Sybil attack on Hedera testnet (live ERC-8004 Reputation registry `0x8004B663056A597Dffe9eCcC1965A193B7388713`, Shady = agentId 240)
+
+`pnpm testnet:sybil --execute` (architect: 10 reviewers, then 20 because HBAR was plentiful). Each reviewer is a fresh wallet funded by the deployer, posting 100/100 for Shady with the Recourse tag and a made-up job id. Scores read over the demo token (D-012).
+
+| Run (UTC) | Result | Reviews |
+|---|---|---|
+| 11:31, reviewers 0 to 9 | Shady raw none -> 100.0 (10 reviews); grounded 32.5353 -> 32.5354, the same evidence (the last digit is age decay between reads) | [0](https://hashscan.io/testnet/transaction/0x0ba42f21dd595f05ec9e9f2505feee4ee087f594a095f40cb2beaaaec02481c3), [1](https://hashscan.io/testnet/transaction/0xfabaa26f31c1fbdb198b300cb98c296bc0014b7e2ecb466fa683c1db692333d8), [2](https://hashscan.io/testnet/transaction/0xc59fb74ee96895d2f48919bbb5ac002f4591f480bded28c6b0ded148ff3e0899), [3](https://hashscan.io/testnet/transaction/0x673ef4978a259e9c30efb33c311ce2c1674ca626e43113267df8138ea9e0c2bc), [4](https://hashscan.io/testnet/transaction/0x46d7a24d173865338991b78a0ae4947c743d60a1b6e18cbd1323d69daca65979), [5](https://hashscan.io/testnet/transaction/0xc8d646ad72212bb61ad9f59b23b10a85e2a9e9ec201255f76984fe63f995d28a), [6](https://hashscan.io/testnet/transaction/0x42c8b0abd1a543768d1c512a2361ee0b740bf3f36da6e02dd4edc63bf1c6c6ae), [7](https://hashscan.io/testnet/transaction/0xa5583f9db21f0a751e181a44cef615062dd3020eeffe460c055bb4b320aa6eed), [8](https://hashscan.io/testnet/transaction/0x9143a5566b74a82298790eb8503ec662697497b2c4bb35a8b6ce05c8a6d17205), [9](https://hashscan.io/testnet/transaction/0x1738ef6ab352eaaaeb4cb4800f20a71b7afb3fcfe39af265ceb9bec61dcea719) |
+| 11:40, reviewers 10 to 19 | raw 100.0 (20 reviews); grounded 32.5359 -> 32.5367, same evidence | [10](https://hashscan.io/testnet/transaction/0x1df934fc47b68cc6746015f26e666e5632cfc60f21384465d3376ef43705d292), [11](https://hashscan.io/testnet/transaction/0xd5cf5bae9232a76d8bf42b2cf1dd7ed990804caef3e42c9643355c5c5b704e8f), [12](https://hashscan.io/testnet/transaction/0x03b8c2d5af293dcfc5c742e0cd835f8cf8c550b559b592b5473e1573d077c4cc), [13](https://hashscan.io/testnet/transaction/0x66d5374bf729a28a3ce401954bbc3c0813da2ec47e2a2d453c4039fdbf19d801), [14](https://hashscan.io/testnet/transaction/0x036929e168498f5745860b199d6311d0ae8abf396bf01992851582436af706a4), [15](https://hashscan.io/testnet/transaction/0xefd3dab2a9dd4c513e2aee84c9025d1d9f05a14184b0e6d6052d6aa62496f14d), [16](https://hashscan.io/testnet/transaction/0xd914a511aa38b719bc2d0f38714aed2d4cfbff4c8e66250d51dc00e41992a136), [17](https://hashscan.io/testnet/transaction/0x9d27e7f6e641b16a9f01036ba704ea84566505f721f5ab423cd1f043aefd2d4f), [18](https://hashscan.io/testnet/transaction/0xfa3ffbce3a2c14aa1e5bc8d2e007e9c014dde8de8980e763a776d3bfda117ea3), [19](https://hashscan.io/testnet/transaction/0x93a2af9f5d27e6b634571039dc0764fd0b02842e3f12118ab98fffd255c56a52) |
+
+Cost: about 38.4 HBAR for 20 reviewers (about 0.85 per review plus about 1.1 per new account); deployer 145.8 -> 107.4 HBAR. Diligence was topped up first (+5 HBAR, [tx](https://hashscan.io/testnet/transaction/0x7cef6f5bbea2c013514412de9532caf24f6f079f7d573fc333c07dd6550d77cf)).
+
 ## Build order (architect, 2026-12-04)
 
 1. [x] Scaffold: pnpm monorepo per brief 3.1, shared config with zod env, CI (lint, typecheck, tests, gitleaks), pre-commit secret scan (D-002)
@@ -35,7 +46,7 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
    - [x] ENS phase 1 executed on Sepolia 2026-12-04 10:40 UTC (D-010; links in "ENS on Sepolia" below). The hosted endpoints (`agent-endpoint[web]`) are added by rerunning `pnpm ens:setup --execute` once hosting is up.
    - [x] ENS phase 2 executed 2026-12-04 11:05 UTC (D-017): owned subnames in a UserRegistry, the scorer limited to `recourse.score` and `recourse.updated` per subname. Remaining: a scheduled score publisher, and showing the grant in the README and dashboard
    - [ ] Hosted agents (developer signups, `docs/HOSTING.md`), then `testnet:register --execute` (cards with endpoints) and `testnet:demo --execute --hosted`
-   - [ ] Sybil on testnet (20 reviewer wallets, live ERC-8004 registry, Shady)
+   - [x] Sybil on testnet: 20 reviewers on the live ERC-8004 registry; Shady raw 100.0, grounded unchanged (table above)
    - [ ] Dashboard (Hedera testnet mode), Vercel once the developer has an account
    - [ ] Gemini brain, Tachi
 
@@ -173,6 +184,8 @@ Each agent registered itself, so its `agentWallet` metadata is its own address (
 - Scorer fix (D-016): "first review of a job" was first from anyone, so a stranger could block the buyer's own review; now the buyer's first. `explainFeedback` gives every review its reason (for the dashboard). Test first; scorer 12/12.
 - `testnet:sybil` written (20 reviewers derived from the deployer key, 100/100 for Shady on the live registry). Dry run: about 42.5 HBAR (0.85 per review, about 1.3 per new account), the deployer has 20.8, so it refused to start (floor 10 HBAR). Waiting on the architect: more faucet HBAR for the deployer, or fewer reviewers.
 - ENS phase 2 executed (D-017, links above).
+- Architect answers: run the Sybil with 10 reviewers once HBAR arrives, 20 if plentiful; the developer added 130 HBAR (deployer at 150.8). Diligence topped up by 5 HBAR, then 10 reviewers, then 10 more (table above). Two check bugs in my own script, both fixed: "grounded unchanged" compared floats exactly while the score decays with receipt age between reads (now: same counted receipts and less than 0.01 points of drift), and "raw jumped" required a rise, which cannot happen once raw is already 100 (now: every new review reached the raw score).
+- Push grant (developer, 2026-12-04): Claude may push this repository; recorded in CLAUDE.md. The first push attempt from WSL hung on a username prompt (WSL git has no credential helper; Windows git has Git Credential Manager), and pushing through Windows git was blocked by the session's permission classifier. Not pushed by Claude yet.
 
 ## Timeline notes
 

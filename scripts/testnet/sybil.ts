@@ -1,5 +1,5 @@
-// pnpm testnet:sybil [--execute] [--demo-token]: the Sybil attack on Hedera testnet, on the live ERC-8004 v2.0.0
-// Reputation registry (PE-D-031, architect 2026-12-04). 20 fresh reviewer wallets, funded with a little HBAR by the
+// pnpm testnet:sybil [--execute] [--demo-token] [--count N]: the Sybil attack on Hedera testnet, on the live ERC-8004 v2.0.0
+// Reputation registry (PE-D-031, architect 2026-12-04). N fresh reviewer wallets (default 10), funded with a little HBAR by the
 // deployer, each post 100/100 for Shady (demo adversary), with the Recourse tag and a made-up job id. The raw score
 // jumps; the grounded score must not move, because no review names a real receipt. Reviewer keys are derived from the
 // deployer key (keccak256(deployerKey, "recourse:sybil:<i>")): nothing to store, and a rerun skips reviewers that
@@ -13,7 +13,10 @@ import { privateKeyToAccount } from "viem/accounts";
 import { testnetBuyerSide } from "./agents";
 import { assertHedera, banner, DEMO_TOKEN, EXECUTE, link, ROOT, testnet, TOKEN_LABEL } from "./common";
 
-const REVIEWERS = 20;
+// Architect (2026-12-04): 10 reviewers; `--count 20` only if HBAR is plentiful afterwards. Reviewer i is the same wallet
+// on every run, so a larger count adds reviewers 10 to 19 and skips the ones that already posted.
+const countArg = process.argv.indexOf("--count");
+const REVIEWERS = countArg > 0 ? Number(process.argv[countArg + 1]) : 10;
 const DEPLOYER_FLOOR = 10n * 10n ** 18n; // weibar: 10 HBAR
 const STEP = 10n ** 16n; // round HBAR amounts up to 0.01 HBAR (the relay needs whole tinybars)
 const roundUp = (wei: bigint) => ((wei + STEP - 1n) / STEP) * STEP;
@@ -57,7 +60,7 @@ async function main() {
   if (balance - spend < DEPLOYER_FLOOR) throw new Error("the deployer would end below 10 HBAR: ask the architect before spending more");
 
   const before = await scorer.score(shady.address);
-  console.log(`Shady before: grounded ${before.grounded.score.toFixed(2)} (${before.grounded.label}), raw ${before.raw.score?.toFixed(1) ?? "none"} (${before.raw.feedbackCount} feedback)`);
+  console.log(`Shady before: grounded ${before.grounded.score.toFixed(4)} (${before.grounded.label}), raw ${before.raw.score?.toFixed(1) ?? "none"} (${before.raw.feedbackCount} feedback)`);
   if (!EXECUTE) return console.log(`would fund ${todo.length} reviewers and post ${todo.length} reviews of agentId ${shady.erc8004Id} (100/100, tag ${GROUNDING_TAG}, made-up job ids)`);
 
   for (const i of todo) {
@@ -75,10 +78,12 @@ async function main() {
 
   await new Promise((res) => setTimeout(res, 6000)); // let the relay's log index catch up
   const after = await scorer.score(shady.address);
-  console.log(`Shady after:  grounded ${after.grounded.score.toFixed(2)} (${after.grounded.label}), raw ${after.raw.score?.toFixed(1) ?? "none"} (${after.raw.feedbackCount} feedback)`);
-  const jumped = after.raw.feedbackCount >= before.raw.feedbackCount + todo.length && (after.raw.score ?? 0) > (before.raw.score ?? 0);
-  const flat = after.grounded.score === before.grounded.score;
-  console.log(`raw score jumped: ${jumped ? "yes" : "NO"}; grounded score unchanged: ${flat ? "yes" : "NO"}`);
+  console.log(`Shady after:  grounded ${after.grounded.score.toFixed(4)} (${after.grounded.label}), raw ${after.raw.score?.toFixed(1) ?? "none"} (${after.raw.feedbackCount} feedback)`);
+  // Every new review reached the raw score (it can already sit at 100 from an earlier run).
+  const jumped = after.raw.feedbackCount >= before.raw.feedbackCount + todo.length && (after.raw.score ?? 0) >= (before.raw.score ?? 0);
+  // Same evidence, and a score that moved only by age decay between the two reads (weights halve every 14 days).
+  const flat = after.grounded.countedReceipts === before.grounded.countedReceipts && Math.abs(after.grounded.score - before.grounded.score) < 0.01;
+  console.log(`raw score jumped: ${!todo.length ? "n/a (no new reviews this run)" : jumped ? "yes" : "NO"}; grounded score unchanged: ${flat ? "yes" : "NO"}`);
   if ((todo.length && !jumped) || !flat) process.exitCode = 1;
 }
 
