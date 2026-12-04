@@ -5,16 +5,28 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 ## Snapshot
 
 - Repository started 2026-12-04 (clean-room rebuild, D-001). All code written after kickoff (Dec 3, 17:00 UTC).
-- Current step: 1, scaffold.
+- Steps 1 and 2 done. Step 3 waits for the deployer to be funded (mirror node: account not found at 06:15 UTC). Working on step 4.
+- Test status: forge 60/60 (incl. invariants and the gas gate) | vitest 7/7 | lint and typecheck clean.
 
 ## Build order (architect, 2026-12-04)
 
-1. [ ] Scaffold: pnpm monorepo per brief 3.1, shared config with zod env, CI (lint, typecheck, tests, gitleaks), pre-commit secret scan
-2. [ ] Contracts: RecourseEscrow + RecourseEscrowHedera (owner-only associate), TestUSD, unit/fuzz/invariant tests, gas under 600k per path
-3. [ ] Hedera testnet (if the deployer is funded): HTS association probe, deploy at 100 bps, association asserts, one real happy path and one real refund from a script, HashScan links
+1. [x] Scaffold: pnpm monorepo per brief 3.1, shared config with zod env, CI (lint, typecheck, tests, gitleaks), pre-commit secret scan (D-002)
+2. [x] Contracts: RecourseEscrow + RecourseEscrowHedera (owner-only associate), TestUSD, unit/fuzz/invariant tests, gas under 600k per path (D-003)
+3. [ ] Hedera testnet (if the deployer is funded): HTS association probe, deploy at 100 bps, association asserts, one real happy path and one real refund from a script, HashScan links. BLOCKED: deployer `0x0c43180872F59b904cd78510d40Da114909a1B98` not funded
 4. [ ] x402-escrow (server, client, firewall, purchase intents, claim signature, receivability checks), agents (judge with SSRF protection, prober, shady, diligence, rule-based buyer), demo:local, testnet:demo
 5. [ ] Scorer (asymmetric evidence, confidence, buyer standing, minimum amount, mainnet-priced cost to fake, demo-agent exemptions, faucet ignore list), sybil:local
 6. [ ] ENS phase 1 then 2, dashboard, hosting config, ANNOUNCEMENT.md, Gemini brain, Tachi
+
+## Gas (cold, D-003)
+
+| Path | Gas |
+|---|---|
+| createJob | 218,459 |
+| submitDelivery | 62,015 |
+| release (buyer / evaluator) | 111,625 / 79,392 |
+| reject | 70,956 |
+| claimPayment | 77,335 |
+| claimRefund | 66,268 |
 
 ## Deployed addresses
 
@@ -22,12 +34,27 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 |---|---|---|---|
 | Hedera testnet | RecourseEscrowHedera | not deployed | |
 
+## Accounts (addresses only; keys in `.env`)
+
+| Role | Address |
+|---|---|
+| Deployer / Hedera operator / fee recipient | `0x0c43180872F59b904cd78510d40Da114909a1B98` |
+| Buyer | `0x166687B59D2568E97C281411Fe60B50E1400f208` |
+| Diligence | `0x511Fde877b4A133b976F9AF9cB5cF2c9960dF47B` |
+| Prober | `0x462744dBEd3133D1fB50e2A78F1f9a97b0Dfb0B8` |
+| Shady (demo adversary) | `0x064A6E7cff1bcEB95297676Ac86211727c17B1B2` |
+| Judge (verifier) | `0xcD5fDf992322794586DeFcEC0f3E829647F7cC66` |
+| ENS owner (Sepolia) | `0x5baE37C0B996e96a3a58039DA1dAab87eF34481e` |
+| Tachi | `0x2ba88F23b5cB1723c1164DDC830eF5C287947b20` |
+| Scorer (ENS records) | not generated yet |
+
 ## Risks
 
 | Id | Risk | Mitigation |
 |---|---|---|
 | R1 | WSL git has no GitHub credentials, so pushes fail and commits exist only in WSL | Developer sets up credentials in WSL (`gh auth login` or a credential helper) |
 | R2 | Rebuild time: everything is redone with 6 days left | Public testnet proof first; cut order from brief section 6 |
+| R3 | Deployer not funded, so no public proof yet | Faucet funding is the developer's first morning task |
 
 ## Open questions for the architect
 
@@ -37,3 +64,6 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 
 ### 2026-12-04, session 1 (from ~06:05 UTC)
 - Clean-room setup: copied the allowed pre-event documents and `.env`, archived the prototype folder, cloned the new remote (it was empty: no README commit had been pushed).
+- Step 1: workspace, shared env (zod), typed lint, pre-commit gitleaks hook (proven to block a fake key and a staged .env), CI.
+- Step 2: escrow, Hedera adapter, TestUSD, 60 forge tests incl. invariants and the gas gate.
+- Pushes fail: WSL git has no GitHub credentials (R1). Not worked around.
