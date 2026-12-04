@@ -51,7 +51,17 @@ contract MockReputationRegistry {
         // memory strings take one stack slot each; calldata strings take two and overflow the 11-field event.
         uint64 index = _nextIndex(agentId);
         emit NewFeedback(
-            agentId, msg.sender, index, value, valueDecimals, tag1, tag1, tag2, endpoint, feedbackURI, feedbackHash
+            agentId,
+            msg.sender,
+            index,
+            value,
+            valueDecimals,
+            tag1,
+            tag1,
+            tag2,
+            endpoint,
+            feedbackURI,
+            feedbackHash
         );
     }
 
