@@ -10,7 +10,7 @@ Recourse: pay-on-delivery escrow plus receipt-grounded reputation for AI agents.
 
 ## Non-negotiables
 
-- Push allowed for this repo only, granted by the developer on 2026-12-04. Push to `origin main` after each completed milestone and at every session end, with real timestamps. Never force-push, never rewrite or backdate history, never push from any other repository (the developer's global "never push" rule still holds everywhere else).
+- Developer pushes manually; Claude never pushes (developer, 2026-12-04; this replaces the earlier push grant). Do not run or attempt `git push` in any form. After each completed step, and in every HANDOFF REPORT, print the exact push command and how many commits are pending: `wsl -d Ubuntu-24.04 -- git -C ~/code/recourse-agents push origin main` (count: `git rev-list --count origin/main..HEAD`). Never rewrite or backdate history.
 
 ## Clean-room rules
 
