@@ -1,7 +1,8 @@
 // Hedera deploy and association helpers shared by the probe and the bootstrap.
 import { recourseEscrowHederaAbi } from "@recourse/shared";
 import { loadArtifact } from "@recourse/shared/artifacts";
-import { encodeDeployData, getAddress, parseEther, type Address } from "viem";
+import { entityIdOf } from "@recourse/hedera";
+import { encodeDeployData, getAddress, parseAbi, parseEther, type Address } from "viem";
 import { link, type RoleKey, type Testnet } from "./common";
 
 export const PATHS = [
@@ -55,6 +56,30 @@ export async function associateEscrow(t: Testnet, escrow: Address, token: Addres
     }
   }
   throw new Error(`association failed on both paths:\n${errors.join("\n")}`);
+}
+
+const hrc719Abi = parseAbi(["function associate() returns (uint256 responseCode)"]);
+
+/** The account's relationship with an HTS token on the mirror node: explicit, automatic, none, or no account. */
+export async function associationOf(t: Testnet, who: Address, token: Address): Promise<"explicit" | "automatic" | "none" | "no account"> {
+  const acc = await t.mirror.account(who);
+  if (!acc) return "no account";
+  const rel = (await t.mirror.tokenRelationships(acc.account)).find((r) => r.token_id === entityIdOf(token));
+  return rel ? (rel.automatic_association ? "automatic" : "explicit") : "none";
+}
+
+/**
+ * Explicitly associate an account with an HTS token: the account calls the token's HRC-719 `associate()` itself.
+ * Circle's Hedera faucet delivers only to explicitly associated accounts; automatic slots (-1) are not enough.
+ */
+export async function associateAccount(t: Testnet, role: RoleKey, token: Address): Promise<string> {
+  const w = t.wallet(role);
+  const { request } = await t.reader.simulateContract({ account: w.account, address: token, abi: hrc719Abi, functionName: "associate" });
+  const hash = await w.writeContract(request);
+  const r = await t.reader.waitForTransactionReceipt({ hash });
+  if (r.status !== "success") throw new Error(`${role} associate() reverted: ${link.tx(hash)}`);
+  console.log(`  ${role} associated with ${entityIdOf(token)}: ${link.tx(hash)}`);
+  return hash;
 }
 
 /** Send HBAR to an agent's EVM address; a missing account is auto-created (ECDSA alias, unlimited auto-associations). */

@@ -6,7 +6,7 @@ import { recourseEscrowAbi } from "@recourse/shared";
 import { readWorld, type WorldConfig } from "@recourse/shared/world";
 import { erc20Abi, getAddress } from "viem";
 import { DEMO_TOKEN, AGENT_ROLES, assertHedera, banner, EXECUTE, hbar, link, ROOT, setEnvLines, testnet, usd, usdcBalance } from "./common";
-import { associateEscrow, deploy, sendHbar, waitReceivable } from "./hts";
+import { associateAccount, associateEscrow, associationOf, deploy, sendHbar, waitReceivable } from "./hts";
 
 const AGENT_HBAR = "5";
 const MIN_AGENT_TINYBARS = 2n * 10n ** 8n;
@@ -70,6 +70,21 @@ async function main() {
       console.log(`${role} ${a}: ${hbar(tb)}; ${EXECUTE ? "funding" : "would send"} ${AGENT_HBAR} HBAR`);
       if (EXECUTE) await sendHbar(t, a, AGENT_HBAR);
     } else console.log(`${role} ${a}: ${hbar(tb)} ok`);
+  }
+  // Explicit USDC association for every account we hold a key for (the deployer is the default fee recipient): Circle's
+  // faucet delivers only to explicitly associated accounts, and an explicit relationship never depends on free slots.
+  const roles = ["DEPLOYER", ...AGENT_ROLES] as const;
+  const ours = new Set(roles.map((r) => getAddress(t.account(r).address)));
+  if (!ours.has(getAddress(feeRecipient))) console.log(`fee recipient ${feeRecipient} is not one of our keys: its owner must associate USDC (${await associationOf(t, feeRecipient, t.token)})`);
+  for (const role of roles) {
+    const state = await associationOf(t, t.account(role).address, t.token);
+    if (state === "explicit") console.log(`${role}: USDC explicitly associated`);
+    else if (state === "automatic") console.log(`${role}: USDC relationship exists (automatic); a relationship cannot be associated twice`);
+    else if (state === "no account") console.log(`${role}: no account yet; ${EXECUTE ? "rerun to associate once funded" : "would associate after funding"}`);
+    else {
+      console.log(`${role}: no USDC relationship; ${EXECUTE ? "associating" : "would associate (HRC-719 associate())"}`);
+      if (EXECUTE) await associateAccount(t, role, t.token);
+    }
   }
   for (const [role, grant] of Object.entries(USDC_GRANTS) as [(typeof AGENT_ROLES)[number], bigint][]) {
     const a = t.account(role).address;

@@ -135,18 +135,21 @@ async function main() {
   } else console.log(`${parent} is not available (already ours, or taken): skipping registration`);
 
   // 3. Records-only subnames on our resolver: address, ENSIP-26 context and endpoint, ENSIP-31 payment preference.
-  // ENSIP-25 (agent-registration) waits until the agents hold ERC-8004 identities on Hedera.
+  // ENSIP-25 agent-registration names each agent's ERC-8004 identity on Hedera (D-011).
   for (const a of world.agents.filter((x) => x.role !== "buyer")) {
     const name = `${a.name}.${parent}`;
     const node = namehash(name);
     const context = { role: a.role, chainId: world.chainId, escrow: world.escrow, token: world.token, demoAdversary: a.role === "shady" };
+    // ENSIP-25: agent-registration[<registry as ERC-7930, lowercase hex as in the ENSIP's example>][<agentId>] = "1".
+    const registration = a.erc8004Id === null ? null : `agent-registration[${erc7930(world.chainId, world.identityRegistry).toLowerCase()}][${a.erc8004Id}]`;
     const calls = [
       encodeFunctionData({ abi: resolverAbi, functionName: "setAddr", args: [node, a.address] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [node, "agent-context", JSON.stringify(context)] }),
       encodeFunctionData({ abi: resolverAbi, functionName: "setData", args: [node, "payment-preference", erc7930(world.chainId, a.address)] }),
       ...(a.endpoint ? [encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [node, "agent-endpoint[web]", a.endpoint] })] : []),
+      ...(registration ? [encodeFunctionData({ abi: resolverAbi, functionName: "setText", args: [node, registration, "1"] })] : []),
     ];
-    console.log(`${name}: addr ${a.address}, payment-preference ${erc7930(world.chainId, a.address)}, endpoint ${a.endpoint ?? "(none yet: set AGENTS_PUBLIC_URL and rerun the bootstrap)"}`);
+    console.log(`${name}: addr ${a.address}, payment-preference ${erc7930(world.chainId, a.address)}, ${registration ?? "no ERC-8004 id yet"}, endpoint ${a.endpoint ?? "(none yet: set AGENTS_PUBLIC_URL and run pnpm testnet:world-json)"}`);
     if (EXECUTE && resolver) {
       const r = await reader.waitForTransactionReceipt({ hash: await wallet.writeContract({ address: resolver, abi: resolverAbi, functionName: "multicall", args: [calls] }) });
       if (r.status !== "success") throw new Error(`records for ${name} reverted: ${r.transactionHash}`);

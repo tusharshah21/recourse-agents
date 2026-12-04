@@ -1,6 +1,7 @@
 // pnpm testnet:check: read-only readiness report for Hedera testnet. Never sends anything.
 import { recourseEscrowAbi } from "@recourse/shared";
 import { AGENT_ROLES, assertHedera, hbar, link, testnet, usd, usdcBalance, type RoleKey } from "./common";
+import { associationOf } from "./hts";
 
 const MIN_DEPLOYER_HBAR = 60n * 10n ** 8n; // tinybars
 const MIN_DEPLOYER_USDC = 3_000_000n; // 3 USDC (buyer 2 + diligence 0.5 + proof jobs)
@@ -18,8 +19,10 @@ async function main() {
     const bal = acc ? await usdcBalance(t, a) : 0n;
     const recv = acc ? await t.canReceive(a, t.token) : { ok: false, reason: "no account yet" };
     const funder = acc ? await t.mirror.firstTokenSender(acc.account, "0.0.429274") : null;
+    // Circle's faucet delivers only to explicitly associated accounts; "automatic" or "none" means it will not arrive.
+    const assoc = await associationOf(t, a, t.token);
     console.log(
-      `${role.padEnd(9)} ${a} ${acc?.account ?? "NOT FOUND"} | ${hbar(tinybars)} | ${usd(bal)} | can receive USDC: ${recv.ok ? "yes" : "no"} (${recv.reason})${funder ? ` | first USDC from ${funder}` : ""}`,
+      `${role.padEnd(9)} ${a} ${acc?.account ?? "NOT FOUND"} | ${hbar(tinybars)} | ${usd(bal)} | USDC association: ${assoc}${assoc === "explicit" ? "" : " (faucet will not deliver)"} | can receive USDC: ${recv.ok ? "yes" : "no"} (${recv.reason})${funder ? ` | first USDC from ${funder}` : ""}`,
     );
     if (role === "DEPLOYER") {
       const enough = tinybars !== null && tinybars >= MIN_DEPLOYER_HBAR && bal >= MIN_DEPLOYER_USDC;
