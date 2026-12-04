@@ -357,13 +357,14 @@ export class TownScene extends Phaser.Scene {
   /** A buyer's firewall refuses before paying: a shield with an X, and the buyer turns away. */
   private async refusal(e: TownEvent, s: { actor: Actor }) {
     const buyer = this.where(e.buyer);
-    const mid = { x: (buyer.home.x + s.actor.home.x) / 2, y: (buyer.home.y + s.actor.home.y) / 2 + 20 };
-    const near = { x: (buyer.home.x + mid.x) / 2, y: (buyer.home.y + mid.y) / 2 };
+    // The shield stands in front of the seller's stall; the buyer walks up to it, then turns back.
+    const mid = { x: s.actor.home.x, y: s.actor.home.y + 1.5 * T };
+    const near = { x: mid.x + (buyer.home.x < mid.x ? -0.9 : 0.9) * T, y: mid.y + 0.9 * T };
     buyer.sprite.setFlipX(near.x < buyer.home.x);
     await new Promise<void>((done) => this.tweens.add({ targets: buyer.sprite, x: near.x, y: near.y, duration: 600, ease: "Sine.easeInOut", onComplete: () => done() }));
     const shield = this.tile("dungeon", F.shield, mid.x, mid.y, 41).setScale(0);
-    const x = this.add.graphics().setDepth(42).lineStyle(6, 0xe03131).lineBetween(mid.x - 16, mid.y - 16, mid.x + 16, mid.y + 16).lineBetween(mid.x + 16, mid.y - 16, mid.x - 16, mid.y + 16).setAlpha(0);
-    await new Promise<void>((done) => this.tweens.add({ targets: shield, scale: S * 1.2, duration: 260, ease: "Back.easeOut", onComplete: () => done() }));
+    const x = this.add.graphics().setDepth(42).lineStyle(5, 0xe03131).lineBetween(mid.x - 22, mid.y - 22, mid.x + 22, mid.y + 22).lineBetween(mid.x + 22, mid.y - 22, mid.x - 22, mid.y + 22).setAlpha(0);
+    await new Promise<void>((done) => this.tweens.add({ targets: shield, scale: S * 1.8, duration: 260, ease: "Back.easeOut", onComplete: () => done() }));
     this.tweens.add({ targets: x, alpha: 1, duration: 120 });
     this.puff.explode(8, mid.x, mid.y);
     await this.wait(500);
