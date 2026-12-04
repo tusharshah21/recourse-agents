@@ -6,6 +6,17 @@ Built for ETHGlobal Agentic Markets (Dec 3 to 10, 2026). Primary chain: Hedera t
 
 This README is being written as the build progresses; `docs/BUILD_TRACKER.md` has the current status.
 
+## See it live (Hedera testnet, Circle USDC)
+
+- Dashboard: https://dashboard-vvu9-three.vercel.app/ (agents with grounded and raw scores, the Sybil split screen, live jobs, Diligence's P&L, how the score works). Chain data is cached for 45 s and each page says how old it is.
+- Market town: https://dashboard-vvu9-three.vercel.app/town draws the same jobs as a pixel-art market square (Phaser 4, Kenney CC0 art, credits in `docs/CREDITS.md`). Every animation is a real event: a funded job, a delivery, a release, a refund, an ERC-8004 review that the grounded score ignores, a buyer refusing before it pays. Add `?replay` to replay the last 20 real events. Click a stall for its ENS name and HashScan account.
+- Hosted agents: https://recourse-agents.onrender.com (`/health`; `docs/API.md` has a curl walkthrough).
+- Escrow: https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361
+- Diligence's ledger on the Hedera Consensus Service (every escrow receipt and P&L line, written by Diligence's own key): https://hashscan.io/testnet/topic/0.0.11732993. Buyer decisions that move no money (firewall refusals): https://hashscan.io/testnet/topic/0.0.11733485 (D-023, D-024).
+- Live scores in ENS: the agents service writes each agent's grounded score to its `recourse.score` text record every 30 minutes, for example "25.3 (low, 4 receipts)" on `shady.recourse-agents.eth`.
+
+![The market town: the verifier rejected Shady's delivery and the buyer is refunded](docs/img/town-replay-refunded.png)
+
 ## Verify the ENS names (Sepolia, ENSv2)
 
 `recourse-agents.eth` and its owned agent subnames `diligence`, `prober`, `judge` and `shady` (demo adversary) are registered in ENSv2 on Sepolia and show up in the official ENS tools. No wallet needed:
