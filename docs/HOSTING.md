@@ -35,9 +35,20 @@ Deploys are manual (`autoDeploy: false`): after pushing, click **Manual Deploy**
 2. Click **New monitor**. Type: **HTTP(s)**. URL: `https://<your-service>.onrender.com/health`. Interval: **5 minutes**.
 3. Save. Free Render services sleep after 15 minutes without traffic; a ping every 5 minutes keeps it awake.
 
-## 4. Vercel (dashboard, later)
+## 4. Vercel (dashboard)
 
-The dashboard is not built yet. When it is, the steps are: sign up at https://vercel.com with GitHub (Hobby plan, free), import `recourse-agents`, set the root directory to `apps/dashboard`, and add `RECOURSE_WORLD_JSON` with the same JSON as on Render. Exact steps will be added here with the dashboard.
+The dashboard (`apps/dashboard`, Next.js) is read-only: it holds no keys and only reads Hedera testnet, the mirror node and Sepolia. It must be pushed to GitHub first.
+
+1. Open https://vercel.com and sign up with GitHub (Hobby plan, free). When GitHub asks which repositories Vercel may see, choose **Only select repositories** and pick `recourse-agents`.
+2. **Add New** > **Project**, import `recourse-agents`.
+3. **Root Directory**: click **Edit** and choose `apps/dashboard`. Framework preset: Next.js (detected). Leave the build and install commands at their defaults; Vercel installs the pnpm workspace from the repository root.
+4. **Environment Variables** (all public values, no secrets):
+   - `RECOURSE_WORLD_JSON`: the same JSON as on Render (`cat ~/code/recourse-agents/.recourse/world.hosted.json`).
+   - `ENS_RESOLVER_ADDRESS`: `0x5866b0C2C64bf441d2074B784Cfc2B2EEDA20b48`
+   - `ENS_SCORER_ADDRESS`: `0x9aC0090B7ded63c93e48645B0016ed1b5D7d43e9`
+   - Optional `SEPOLIA_RPC_URL`: leave it out; the dashboard uses a public Sepolia RPC by default. Do not paste the one from `.env` if it carries an API key.
+5. **Deploy**. Open the URL Vercel gives (for example `https://recourse-agents.vercel.app`): the Agents page should list diligence, prober, shady and judge with their ENS names marked "resolves".
+6. When USDC lands: re-paste `RECOURSE_WORLD_JSON` from `pnpm testnet:world-json` (no flag), then **Deployments** > **Redeploy**.
 
 ## After setup, tell the architect
 

@@ -50,7 +50,9 @@ export async function readChain(src: ChainSource): Promise<ChainData> {
   const receipts = allReceipts.filter((l) => getAddress(l.args.token!) === getAddress(src.token));
   const evaluator = new Map<Hex, Address>(created.map((l) => [l.args.jobId!, l.args.evaluator!]));
   const times = new Map<bigint, number>();
-  for (const b of new Set(receipts.map((l) => l.blockNumber))) times.set(b, Number((await reader.getBlock({ blockNumber: b })).timestamp));
+  await Promise.all(
+    [...new Set(receipts.map((l) => l.blockNumber))].map(async (b) => times.set(b, Number((await reader.getBlock({ blockNumber: b })).timestamp))),
+  );
 
   const wallets = new Map<bigint, Address | null>();
   for (const id of new Set(feedback.map((l) => l.args.agentId!))) {

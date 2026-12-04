@@ -8,17 +8,18 @@ import { hederaChain, sepoliaChain } from "@recourse/shared";
 import { loadWorld, type WorldConfig } from "@recourse/shared/world";
 import { createPublicClient, encodeAbiParameters, getAddress, http, keccak256, namehash, parseAbi, toHex, type Address } from "viem";
 
-const env = process.env;
+// An empty variable (as Vercel and shells can leave them) means "use the default", hence `||`, not `??`.
+const env = (key: string, fallback: string) => process.env[key] || fallback;
 
 function load(): WorldConfig {
-  const world = loadWorld(env.RECOURSE_WORLD_FILE ?? join(process.cwd(), "../../.recourse/world.testnet.json"));
+  const world = loadWorld(env("RECOURSE_WORLD_FILE", join(process.cwd(), "../../.recourse/world.testnet.json")));
   if (!world) throw new Error("No world config: set RECOURSE_WORLD_JSON (the bootstrap's world JSON) or RECOURSE_WORLD_FILE");
   return world;
 }
 
 export const world = load();
 const reader = createPublicClient({ chain: hederaChain(world.rpcUrl), transport: http(world.rpcUrl, { timeout: 30_000 }) });
-const { scorer, src } = worldScorer(world, reader, new Mirror(env.HEDERA_MIRROR_URL ?? "https://testnet.mirrornode.hedera.com"));
+const { scorer, src } = worldScorer(world, reader, new Mirror(env("HEDERA_MIRROR_URL", "https://testnet.mirrornode.hedera.com")));
 
 export const link = hashscan;
 export const demoToken = /demo/i.test(world.tokenSymbol);
@@ -27,12 +28,13 @@ export const nameOf = (a: Address) => world.agents.find((x) => getAddress(x.addr
 
 // ENS (Sepolia, ENSv2 r2): resolve through UniversalResolverV2, which finds our names (D-010 update, D-018).
 export const ens = {
-  parent: env.ENS_PARENT_NAME ?? "recourse-agents.eth",
-  universalResolver: (env.ENS_UNIVERSAL_RESOLVER ?? "0x2f8a180604c42457cb56c7c4f708748ff1f91df1") as Address,
-  resolver: env.ENS_RESOLVER_ADDRESS as Address | undefined,
-  scorer: env.ENS_SCORER_ADDRESS as Address | undefined,
+  parent: env("ENS_PARENT_NAME", "recourse-agents.eth"),
+  universalResolver: env("ENS_UNIVERSAL_RESOLVER", "0x2f8a180604c42457cb56c7c4f708748ff1f91df1") as Address,
+  resolver: (process.env.ENS_RESOLVER_ADDRESS || undefined) as Address | undefined,
+  scorer: (process.env.ENS_SCORER_ADDRESS || undefined) as Address | undefined,
 };
-const sepolia = createPublicClient({ chain: sepoliaChain(env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com"), transport: http(undefined, { timeout: 15_000 }) });
+const sepoliaRpc = env("SEPOLIA_RPC_URL", "https://ethereum-sepolia-rpc.publicnode.com");
+const sepolia = createPublicClient({ chain: sepoliaChain(sepoliaRpc), transport: http(sepoliaRpc, { timeout: 15_000 }) });
 const resolverAbi = parseAbi(["function hasRoles(uint256 resource, uint256 roleBitmap, address account) view returns (bool)"]);
 const ROLE_SET_TEXT = 1n << 4n;
 export const SCORER_KEYS = ["recourse.score", "recourse.updated"];
