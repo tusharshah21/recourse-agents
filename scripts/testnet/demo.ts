@@ -58,11 +58,15 @@ async function main() {
   const side = HOSTED ? { ...testnetBuyerSide(t, world, opts), agents: null } : await startTestnetAgents(t, world, opts);
   const { directory, scorer, policy, log } = side;
   try {
-    const buyerFor = (wallet: BuyerConfig["wallet"], intents: IntentStore, name: string) =>
+    // D-019: once Shady's grounded score is low, any buyer with the score floor refuses it, so the two scammed buyers
+    // are naive ones (no score floor; every other firewall check stays on). The escrow and the verifier still refund
+    // them in full; the third buyer has the full firewall and never pays.
+    const naive = { ...policy, minGroundedScore: 0 };
+    const buyerFor = (wallet: BuyerConfig["wallet"], intents: IntentStore, name: string, p = policy) =>
       new BuyerClient({
         wallet,
         reader: t.reader,
-        policy,
+        policy: p,
         intents,
         directory,
         scoreOf: (a) => scorer.scoreOf(a),
@@ -71,8 +75,9 @@ async function main() {
         log: log.child(name),
       });
     const buyer = buyerFor(t.wallet("BUYER"), new FileIntentStore(join(dataDir, "buyer", "intents")), "buyer");
-    // Locally the second buyer is the Diligence agent's own buyer client (no extra funded key needed).
-    const second = side.agents?.diligenceBuyer ?? buyerFor(t.wallet(SECOND), new FileIntentStore(join(dataDir, "second", "intents")), "second-buyer");
+    // Same process as the local agents, so a shared wallet still goes through one send lane (D-013).
+    const naiveBuyer = buyerFor(t.wallet("BUYER"), new FileIntentStore(join(dataDir, "naive-buyer", "intents")), "naive-buyer", naive);
+    const second = buyerFor(t.wallet(SECOND), new FileIntentStore(join(dataDir, "second", "intents")), "second-buyer", naive);
     const show = (what: string, r: PurchaseResult) => {
       console.log(`\n${what}: ${r.status}${r.reason ? ` (${r.reason})` : ""}`);
       if (r.intent?.createTx) console.log(`  createJob  ${link.tx(r.intent.createTx)}`);
@@ -85,9 +90,9 @@ async function main() {
     show("Happy path (buyer -> Diligence, report on the Prober)", happy);
     // Q17: two buyers hire Shady at the same time; then a third, fresh and unfunded, buyer must be refused by its
     // firewall before paying.
-    const scams = await Promise.all([checkAgent(buyer, directory, "shady", "prober"), checkAgent(second, directory, "shady", "prober")]);
-    show("Scam path (buyer -> Shady)", scams[0]);
-    show(`Scam path, concurrent (${SECOND.toLowerCase()} wallet -> Shady)`, scams[1]);
+    const scams = await Promise.all([checkAgent(naiveBuyer, directory, "shady", "prober"), checkAgent(second, directory, "shady", "prober")]);
+    show("Scam path (naive buyer, no score floor -> Shady)", scams[0]);
+    show(`Scam path, concurrent (naive ${SECOND.toLowerCase()} wallet -> Shady)`, scams[1]);
     const fresh = createWalletClient({ chain: t.chain, transport: http(t.env.HEDERA_RPC_URL), account: privateKeyToAccount(generatePrivateKey()) });
     const third = await checkAgent(buyerFor(fresh, new MemoryIntentStore(), "third-buyer"), directory, "shady", "prober");
     const refused = third.status === "refused" && (third.decision?.refusedBy ?? []).includes("min-grounded-score");

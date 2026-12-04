@@ -21,6 +21,18 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 | 09:17 testnet:demo, run 2 | Shady scams two buyers at once; the verifier rejects both, both refunded | buyer: [createJob](https://hashscan.io/testnet/transaction/0x906cbbb4b50b7b35885c63ad44d0ab13d360cdc9998bffda4a56da2823dbf430), [reject](https://hashscan.io/testnet/transaction/0x4c79c532e43adede6175ce5b127ece3e7de21e88d5b83f75e7a89f6a99f96bdd); Diligence's wallet: [createJob](https://hashscan.io/testnet/transaction/0xf60429f886d7515ab699b30079285318e1938c44afa376a220db120924722bb3), [reject](https://hashscan.io/testnet/transaction/0xa7f2770167e2ce6702e1c7651725a46cd7483ba735873914546c2704e872ce36) |
 | 09:17 testnet:demo, run 2 | Third buyer refused by min-grounded-score before paying (Shady grounded 32.5, low; nothing on chain by design) | output only |
 
+## Hosted agents: public end-to-end proof (https://recourse-agents.onrender.com, https checks on, no Q20; demo token, D-012)
+
+Render free plan, Upstash stores (confirmed: after the runs Upstash holds `diligence:deliveries` 2, `diligence:intents` 2, `prober:deliveries` 2, `shady:deliveries` 2), UptimeRobot on `/health` every 5 minutes (developer). Upstash round trip from local (write, read, delete a throwaway key): ok.
+
+| Run (UTC) | Step | Links |
+|---|---|---|
+| 12:00 testnet:register | ERC-8004 cards now name the hosted endpoints (setAgentURI; the buyer has no endpoint) | [diligence](https://hashscan.io/testnet/transaction/0x194caaa2eaf6912c1df49289a5128b70474d3d331adaf391b648206579f5f34f), [prober](https://hashscan.io/testnet/transaction/0x537fd5caf061f6e2feb1e537d8835befdbeab7334584ce75b3c8accc65d4cbef), [shady](https://hashscan.io/testnet/transaction/0xd4e8a1948772d0e6d135209ff24e7663e251377757a004d293d96269dc06d5d1), [judge](https://hashscan.io/testnet/transaction/0xe2418cd87538d0d0b50a70a546ab741a46f8745ae2c5659d2552a45e41233d68) |
+| 12:05 hosted run 1 | Happy path released (Diligence bought its probe from the hosted Prober); both scam buyers and the third buyer refused by the score floor, because Shady was already low (32.6), so no scam ran (D-019) | [createJob](https://hashscan.io/testnet/transaction/0x2d493f136bf0cd83f4be5ad97734b2825278a0472cc65cf501752de07b531d30), [release](https://hashscan.io/testnet/transaction/0xa796ef3ce687151f2281b6798a2c13b6156bb92992f033b8f131a669c9e7adff) |
+| 12:09 hosted run 2 | Happy path: buyer to hosted Diligence, released | [createJob](https://hashscan.io/testnet/transaction/0x22aa5821f941cd2f54a0b544ade5cda1e630e1fcaf37e928a69ff0ad45ee8e33), [release](https://hashscan.io/testnet/transaction/0x7309534b148249d71918424bfc62a6166c8f504696e60f700f00ab2895c65adf) |
+| 12:10 hosted run 2 | Two naive buyers (no score floor) hire hosted Shady at once; the hosted verifier rejects both (schema mismatch), both refunded | buyer: [createJob](https://hashscan.io/testnet/transaction/0xa18cc259b3b5fc0ca0b7d2164d355ee9b72d8d056d37875e0198de7bc43568d6), [reject](https://hashscan.io/testnet/transaction/0x62c1e74ca4e6f774afcad048a56a1db6631525a96fbddfd6ceeb6e2f7f7a5606); deployer: [createJob](https://hashscan.io/testnet/transaction/0x30efcaba3cba5180cec264d82584e509a6afd555dc3b7faa6c81a5f46e31fae0), [reject](https://hashscan.io/testnet/transaction/0x3315f6b6a27b6296b0db28fd9914d7ac4bbe9bb5b2084e2adbed0238b353daa4) |
+| 12:11 hosted run 2 | Third buyer (full firewall) refused by min-grounded-score before paying; Shady grounded 24.6 (medium) | output only |
+
 ## Sybil attack on Hedera testnet (live ERC-8004 Reputation registry `0x8004B663056A597Dffe9eCcC1965A193B7388713`, Shady = agentId 240)
 
 `pnpm testnet:sybil --execute` (architect: 10 reviewers, then 20 because HBAR was plentiful). Each reviewer is a fresh wallet funded by the deployer, posting 100/100 for Shady with the Recourse tag and a made-up job id. Scores read over the demo token (D-012).
@@ -45,7 +57,7 @@ Cost: about 38.4 HBAR for 20 reviewers (about 0.85 per review plus about 1.1 per
    - [x] `docs/API.md` (curl and cast walkthrough), `docs/ANNOUNCEMENT.md` (placeholders marked `[[PLACEHOLDER: ...]]`)
    - [x] ENS phase 1 executed on Sepolia 2026-12-04 10:40 UTC (D-010; links in "ENS on Sepolia" below). The hosted endpoints (`agent-endpoint[web]`) are added by rerunning `pnpm ens:setup --execute` once hosting is up.
    - [x] ENS phase 2 executed 2026-12-04 11:05 UTC (D-017): owned subnames in a UserRegistry, the scorer limited to `recourse.score` and `recourse.updated` per subname. Remaining: a scheduled score publisher, and showing the grant in the README and dashboard
-   - [ ] Hosted agents (developer signups, `docs/HOSTING.md`), then `testnet:register --execute` (cards with endpoints) and `testnet:demo --execute --hosted`
+   - [x] Hosted agents on Render (free) with Upstash, UptimeRobot; ERC-8004 cards updated; full demo story against the hosted agents with https checks on (table above)
    - [x] Sybil on testnet: 20 reviewers on the live ERC-8004 registry; Shady raw 100.0, grounded unchanged (table above)
    - [ ] Dashboard (Hedera testnet mode), Vercel once the developer has an account
    - [ ] Gemini brain, Tachi
