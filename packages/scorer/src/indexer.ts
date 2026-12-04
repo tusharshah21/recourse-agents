@@ -82,6 +82,53 @@ export async function readChain(src: ChainSource): Promise<ChainData> {
   };
 }
 
+export interface JobStep {
+  tx: Hex;
+  block: bigint;
+}
+export interface JobView {
+  jobId: Hex;
+  buyer: Address;
+  seller: Address;
+  token: Address;
+  amount: bigint;
+  evaluator: Address;
+  created: JobStep;
+  delivered: JobStep | null;
+  rejected: JobStep | null;
+  settled: (JobStep & { outcome: number; fee: bigint }) | null;
+}
+
+/** Every job in any token, with the transactions that moved it (the dashboard's live feed), newest first. */
+export async function readJobs(src: ChainSource): Promise<JobView[]> {
+  const { reader } = src;
+  const head = await reader.getBlockNumber({ cacheTime: 0 });
+  const events = <N extends "JobCreated" | "Delivered" | "Rejected" | "Receipt">(eventName: N) =>
+    chunked(src.fromBlock, head, src.logChunk, (fromBlock, toBlock) => reader.getContractEvents({ address: src.escrow, abi: recourseEscrowAbi, eventName, fromBlock, toBlock }));
+  const [created, delivered, rejected, receipts] = await Promise.all([events("JobCreated"), events("Delivered"), events("Rejected"), events("Receipt")]);
+  const step = (l: { transactionHash: Hex; blockNumber: bigint }): JobStep => ({ tx: l.transactionHash, block: l.blockNumber });
+  const byJob = <T extends { args: { jobId?: Hex } }>(logs: T[]) => new Map(logs.map((l) => [l.args.jobId!, l]));
+  const [d, x, s] = [byJob(delivered), byJob(rejected), byJob(receipts)];
+  return created
+    .map((c): JobView => {
+      const id = c.args.jobId!;
+      const r = s.get(id);
+      return {
+        jobId: id,
+        buyer: getAddress(c.args.buyer!),
+        seller: getAddress(c.args.seller!),
+        token: getAddress(c.args.token!),
+        amount: c.args.amount!,
+        evaluator: getAddress(c.args.evaluator!),
+        created: step(c),
+        delivered: d.has(id) ? step(d.get(id)!) : null,
+        rejected: x.has(id) ? step(x.get(id)!) : null,
+        settled: r ? { ...step(r), outcome: r.args.outcome!, fee: r.args.fee! } : null,
+      };
+    })
+    .reverse();
+}
+
 /** First funders from Transfer logs (local chains; on Hedera the faucet's CRYPTOTRANSFERs are not EVM logs). */
 export function logFunders(src: ChainSource, fromBlock = 0n): FunderLookup {
   return async (addresses) => {
