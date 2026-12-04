@@ -54,6 +54,14 @@ export const envSchema = z.object({
   SEPOLIA_RPC_URL: z.url().optional(),
   SEPOLIA_CHAIN_ID: z.coerce.number().int().default(11155111),
   ENS_PARENT_NAME: z.string().default("recourse-agents.eth"),
+  // ENSv2 on Sepolia, official deployment sepolia-official-v1-20260525-r2 (ensdomains/contracts-v2, D-010)
+  ENSV2_ETH_REGISTRAR: address.prefault("0x8c2e866b439358c41ae05de9cbe8a00bfefaffca"),
+  ENSV2_VERIFIABLE_FACTORY: address.prefault("0xd2a632d8a8b67c2c4398c255cbd7af8dd7236198"),
+  ENSV2_PERMISSIONED_RESOLVER_IMPL: address.prefault("0xdce5205a553573ffd47629327dddf36186022ffa"),
+  // Circle testnet USDC on Sepolia: pays the name registration
+  SEPOLIA_USDC_ADDRESS: address.prefault("0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238"),
+  /** Our PermissionedResolver proxy, written by ens:setup --execute. */
+  ENS_RESOLVER_ADDRESS: address.optional(),
 
   // Tachi on Bitcoin Signet (brief 4.3)
   TACHI_RPC_URL: z.url().default("https://rpc-signet.tachibtc.com"),
