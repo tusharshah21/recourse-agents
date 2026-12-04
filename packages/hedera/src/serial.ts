@@ -25,10 +25,12 @@ export function serialSends<T extends WalletClient<Transport, Chain, Account>>(w
       lanes.set(key, run);
       return run;
     };
+    // Same parameters as viem's own actions; viem types them as generics, which an override cannot restate, so the
+    // object is cast and callers keep the wallet's full types through T.
     return {
       sendTransaction: (args: SendTransactionParameters<Chain, Account>) => inLane(() => sendTransaction(base, args)),
       writeContract: (args: WriteContractParameters<Abi, string, readonly unknown[], Chain, Account>) => inLane(() => writeContract(base, args)),
       deployContract: (args: DeployContractParameters<Abi, Chain, Account>) => inLane(() => deployContract(base, args)),
-    };
+    } as never;
   }) as T;
 }
