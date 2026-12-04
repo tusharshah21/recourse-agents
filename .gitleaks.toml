@@ -1,0 +1,14 @@
+title = "recourse-agents secret scan"
+
+[extend]
+useDefault = true
+
+# The default rules do not catch a bare 32-byte hex EVM private key. Flag one whenever it is
+# assigned to a key-like name (env lines, code, JSON). Transaction hashes and job ids are not
+# assigned to such names, so they do not trip this rule.
+[[rules]]
+id = "evm-private-key-assignment"
+description = "32-byte hex value assigned to a private-key-like name"
+regex = '''(?i)(?:private[_-]?key|priv[_-]?key|secret|mnemonic|operator[_-]?key)["']?\s*[:=]\s*["'`]?(?:0x)?([a-f0-9]{64})\b'''
+secretGroup = 1
+keywords = ["private", "priv", "secret", "mnemonic", "operator"]
