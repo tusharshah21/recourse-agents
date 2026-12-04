@@ -229,3 +229,4 @@ Each agent registered itself, so its `agentWallet` metadata is its own address (
 - First push of the rebuild: 2026-12-04 07:42:34 UTC by the developer (git reflog of origin/main), up to ad9fdde (26 commits, the oldest dated 2026-12-04, all after kickoff). Later pushes are done by the developer; add each time here.
 - Second push: 2026-12-04 08:29:59 UTC, up to af7c75a (session 2).
 - Third push: 2026-12-04 10:22:54 UTC, up to 6e6f3be (session 3 and its handoff report).
+- Fourth push: 2026-12-04 12:22:59 UTC, up to f7d1844 (session 4 through the hosted proof, announcement and dashboard), by the developer.
