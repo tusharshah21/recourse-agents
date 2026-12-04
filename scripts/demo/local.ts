@@ -1,9 +1,11 @@
 // pnpm demo:local: the demo story on anvil, end to end, with assertions (it doubles as an integration test in CI).
 // 1. A buyer hires Diligence for a report on the Prober; Diligence buys a probe from the Prober; both release.
+//    Then an outside buyer does the same with the published viem example client (PE-D-029).
 // 2. Two buyers hire Shady at the same time (Q17); the verifier rejects both junk deliveries; both are refunded.
 // 3. A third buyer asks for Shady: its firewall refuses on the grounded score, before any money moves.
 import { checkAgent } from "@recourse/agents";
 import { erc20Abi, formatUnits } from "viem";
+import { buyReport } from "../examples/buy-report";
 import { expect, printScores, startDemoWorld } from "./world";
 
 async function main() {
@@ -20,6 +22,13 @@ async function main() {
     const report = JSON.parse(new TextDecoder().decode(happy.body)) as { grounded: { score: number; label: string }; liveness: { live: boolean } | null; risk: string };
     expect(report.liveness?.live === true, "the report includes a live probe Diligence bought from the Prober");
     console.log(`  report: Prober grounded ${report.grounded.score.toFixed(1)} (${report.grounded.label}), risk ${report.risk}`);
+
+    console.log("\n1b. An outside buyer uses the published viem example (scripts/examples/buy-report.ts)");
+    const outsider = world.extraAccount(40);
+    await world.fund(outsider.address, 1_000_000n);
+    const diligenceUrl = (await directory.resolve("diligence"))!.endpoint!;
+    const bought = await buyReport(`${diligenceUrl}/report/prober`, world.wallet(outsider), world.reader, { maxAmount: 100_000n, escrow: world.escrow, evaluator: a.judge.address });
+    expect(bought.hashMatches && bought.releaseTx !== null, "the example client paid, got a body matching the onchain commitment, and released");
 
     console.log("\n2. Scam path: two buyers hire Shady at the same time");
     const scams = await Promise.all([checkAgent(buyer("buyer"), directory, "shady", "prober"), checkAgent(buyer("otherBuyer"), directory, "shady", "prober")]);
