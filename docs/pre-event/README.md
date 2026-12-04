@@ -1,0 +1,21 @@
+# Pre-event documents
+
+Planning and research written before kickoff (Dec 3, 17:00 UTC). No code from before kickoff is in this repository.
+
+These files were copied once, on Dec 4, 2026, from the archived prototype repository (github.com/tusharshah21/recourse, archived; not part of this submission). They are design documents only: no source, tests, scripts, contracts or configuration came across.
+
+## Exactly what is here, and when it was written
+
+| File | Last change (UTC) | Before kickoff? |
+|---|---|---|
+| `PROJECT_BRIEF.md` | 2026-12-03 06:31 | yes |
+| `research/Agent economy hackathon opportunities.md` | 2026-12-03 06:31 | yes |
+| `research/Gamified Recourse build options.md` | 2026-12-03 06:31 | yes |
+| `research/PRIZES.md` | 2026-12-03 06:31 | yes |
+| `DECISIONS-pre-event.md` | 2026-12-03 19:36 | D-001 to D-029: yes. D-030 to D-035: no (see below) |
+| `SCORE.md` | 2026-12-03 18:26 | mostly; see below |
+| `API.md` | 2026-12-03 18:26 | mostly; see below |
+
+To be precise about the boundary: on the evening of Dec 3 (18:19 to 19:36 UTC, after kickoff) the prototype session added decisions D-030 to D-035 to the decisions log, and edited `SCORE.md` (faucet ignore list, demo-agent exemptions, the reasoning for non-delivery refunds, HTS association limits) and `API.md` (the 503 answer when a seller cannot receive the payment token). Those are design notes written in prose, not code, and they are included because the architect adopted them as part of the specification for this rebuild. Everything else in this folder predates kickoff.
+
+Decisions in this repository's own `docs/DECISIONS.md` start again at D-001; when they reuse a decision from this folder they cite it as `PE-D-0xx`.

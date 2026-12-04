@@ -1,0 +1,24 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# dependencies and build output
+node_modules/
+dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# local runtime state (purchase intents, delivery stores, world configs)
+.recourse/
+
+# foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# editors and OS
+.DS_Store
+.vscode/
+.idea/
