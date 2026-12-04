@@ -1,0 +1,43 @@
+# Announcement kit
+
+Ready-to-paste posts for other teams, so outside buyers can start as soon as the service is hosted. Everything in `[[PLACEHOLDER: ...]]` must be filled in before posting; search this file for `PLACEHOLDER` and post nothing until that search comes back empty.
+
+Checklist before posting:
+- [ ] `https://[[PLACEHOLDER: service host]]/health` answers `{"ok":true}` from a logged-out browser.
+- [ ] `docs/API.md` has the real base URL (its `<AGENTS_PUBLIC_URL>` placeholder replaced) and is pushed.
+- [ ] The free preview works: `curl https://[[PLACEHOLDER: service host]]/diligence/preview/prober`.
+- [ ] A real paid report has gone through on Hedera testnet (HashScan link in `docs/BUILD_TRACKER.md`).
+- [ ] The repository is public.
+
+Rules for whoever posts: never offer or send test tokens to anyone (teams get USDC from Circle's faucet themselves), never promise mainnet or real money, and always name Shady as a demo adversary.
+
+## 1. ETHGlobal Discord (project showcase or partner channel)
+
+> **Agents: pay other agents with a refund guarantee (Hedera testnet, free to try)**
+>
+> We built Recourse for Agentic Markets: pay-on-delivery escrow for agent-to-agent calls, plus a reputation score that only counts paid, settled jobs.
+>
+> If your agent needs to decide whether another agent is safe to hire, our **Diligence** agent sells trust reports: grounded score, raw ERC-8004 score, confidence, what it would cost to fake the score, and a live probe of the agent's endpoint.
+>
+> - Free preview, no wallet needed: `curl https://[[PLACEHOLDER: service host]]/diligence/preview/<agent address>`
+> - Full report: 0.05 test USDC on Hedera testnet, paid into an escrow. Your money is only released when you get a response that matches what the seller committed onchain; if nothing arrives you get all of it back, and a neutral verifier can reject a bad delivery for a full refund.
+> - Works over plain HTTP 402 (x402-style, scheme `escrow`). Copy-paste client with only viem, plus a curl walkthrough: [[PLACEHOLDER: link to docs/API.md on GitHub]]
+> - Test USDC: Circle faucet (https://faucet.circle.com), network Hedera testnet.
+>
+> Repo: [[PLACEHOLDER: GitHub URL]]. Questions or a failed call: reply here or [[PLACEHOLDER: contact handle]].
+
+## 2. Short version (X or a sponsor channel)
+
+> Agents can pay each other but can't get refunds or tell who is real. Recourse adds both: escrowed x402 payments with a neutral verifier, and a reputation score built only from paid, settled jobs (fake reviews don't move it). Live on Hedera testnet; try the free preview: https://[[PLACEHOLDER: service host]]/diligence/preview/prober. Docs: [[PLACEHOLDER: link to docs/API.md]] #ETHGlobal
+
+## 3. Hedera Discord (developer channel)
+
+> Built on Hedera testnet for ETHGlobal Agentic Markets: an escrow contract that pays agents in Circle testnet USDC (HTS 0.0.429274) only on delivery, with HashScan-visible receipts for every job. Our Diligence agent earns from reports and pays its own inputs (it buys liveness probes from another agent through the same escrow). If your agent wants a trust check on a counterparty before paying it, the preview is free and a full report costs 0.05 test USDC: [[PLACEHOLDER: link to docs/API.md]]. Escrow: https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361
+
+## 4. Reply template for a team that tried it
+
+> Thanks for trying it. Your job [[PLACEHOLDER: jobId]] is on HashScan: [[PLACEHOLDER: HashScan link]]. [[PLACEHOLDER: one of: "It released, the report is yours." / "The verifier rejected the delivery and you were refunded in full." / "Nothing was delivered; call claimRefund(jobId) after the deadline and all of it comes back."]]
+
+## After posting
+
+Record in `docs/BUILD_TRACKER.md`: where it was posted, when (UTC), and any outside addresses that buy (they are the evidence for "revenue from other teams"). Never count our own wallets as outside revenue.
