@@ -37,7 +37,7 @@ export async function readChain(src: ChainSource): Promise<ChainData> {
   const head = await reader.getBlockNumber({ cacheTime: 0 }); // viem caches the head for 4 s by default
   const range = <T>(get: (a: bigint, b: bigint) => Promise<T[]>) => chunked(src.fromBlock, head, src.logChunk, get);
 
-  const [created, receipts, feedback] = await Promise.all([
+  const [created, allReceipts, feedback] = await Promise.all([
     range((fromBlock, toBlock) => reader.getContractEvents({ address: src.escrow, abi: recourseEscrowAbi, eventName: "JobCreated", fromBlock, toBlock })),
     range((fromBlock, toBlock) => reader.getContractEvents({ address: src.escrow, abi: recourseEscrowAbi, eventName: "Receipt", fromBlock, toBlock })),
     range((fromBlock, toBlock) =>
@@ -45,6 +45,9 @@ export async function readChain(src: ChainSource): Promise<ChainData> {
     ),
   ]);
 
+  // Only receipts paid in the scorer's token count (D-012): the escrow takes any ERC-20, and a token someone mints
+  // for free would make faked receipts cost nothing.
+  const receipts = allReceipts.filter((l) => getAddress(l.args.token!) === getAddress(src.token));
   const evaluator = new Map<Hex, Address>(created.map((l) => [l.args.jobId!, l.args.evaluator!]));
   const times = new Map<bigint, number>();
   for (const b of new Set(receipts.map((l) => l.blockNumber))) times.set(b, Number((await reader.getBlock({ blockNumber: b })).timestamp));
