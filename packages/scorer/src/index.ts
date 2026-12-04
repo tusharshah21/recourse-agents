@@ -7,6 +7,7 @@ import { classify, computeScores, rawScore, type FeedbackRow, type Grounded, typ
 export * from "./score";
 export * from "./cost";
 export * from "./indexer";
+export * from "./pnl";
 
 export interface AgentScore {
   agent: Address;
