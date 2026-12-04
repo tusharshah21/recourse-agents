@@ -26,6 +26,7 @@
     "sybil:local": "tsx scripts/demo/sybil.ts",
     "testnet:demo": "tsx --env-file-if-exists=.env scripts/testnet/demo.ts",
     "ens:setup": "tsx --env-file-if-exists=.env scripts/ens/setup.ts",
+    "ens:phase2": "tsx --env-file-if-exists=.env scripts/ens/phase2.ts",
     "agents:serve": "tsx --env-file-if-exists=.env scripts/serve.ts"
   },
   "devDependencies": {

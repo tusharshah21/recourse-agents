@@ -33,7 +33,7 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
    - [x] Outside-buyer example `scripts/examples/buy-report.ts` (viem only), run by `demo:local` as an outside buyer (PE-D-029)
    - [x] `docs/API.md` (curl and cast walkthrough), `docs/ANNOUNCEMENT.md` (placeholders marked `[[PLACEHOLDER: ...]]`)
    - [x] ENS phase 1 executed on Sepolia 2026-12-04 10:40 UTC (D-010; links in "ENS on Sepolia" below). The hosted endpoints (`agent-endpoint[web]`) are added by rerunning `pnpm ens:setup --execute` once hosting is up.
-   - [ ] ENS phase 2 (owned subnames, `authorizeTextRoles` grant to the scorer): interfaces being read from the r2 deployment
+   - [x] ENS phase 2 executed 2026-12-04 11:05 UTC (D-017): owned subnames in a UserRegistry, the scorer limited to `recourse.score` and `recourse.updated` per subname. Remaining: a scheduled score publisher, and showing the grant in the README and dashboard
    - [ ] Hosted agents (developer signups, `docs/HOSTING.md`), then `testnet:register --execute` (cards with endpoints) and `testnet:demo --execute --hosted`
    - [ ] Sybil on testnet (20 reviewer wallets, live ERC-8004 registry, Shady)
    - [ ] Dashboard (Hedera testnet mode), Vercel once the developer has an account
@@ -81,6 +81,10 @@ Resolve through **UniversalResolverV2** `0x2f8a180604c42457cb56c7c4f708748ff1f91
 | `shady.recourse-agents.eth` records (240, demo adversary) | [multicall](https://sepolia.etherscan.io/tx/0xfae39b96275e0d04f9582de8782f54790e94f9fea28c99285bdb97aa5d802195) |
 | `judge.recourse-agents.eth` records (241) | [multicall](https://sepolia.etherscan.io/tx/0x73191dab0b0eedd58e20584572afa5632f85d39ea659a0a498244e5254f2a3f1) |
 
+| Phase 2 (D-017): UserRegistry proxy `0xd65689164c47E296fE1Db384e93A4E6acb6B3Dfc` | [deploy](https://sepolia.etherscan.io/tx/0xf2678cd28a5a962f023893efe4e58b1bdd371184f44d9f90982345d476529a8e), [setParent](https://sepolia.etherscan.io/tx/0x74299e8719465d055dc6009760b3ceeda0d757e548cb2954a48fa5bfa9192a24) |
+| Phase 2: owned subnames (tokens of the ENS owner) | [diligence](https://sepolia.etherscan.io/tx/0x36558583fb2e20b158391bbfa6af2eadd1a1ee373f62dc29e644aeb8d42a5350), [prober](https://sepolia.etherscan.io/tx/0x46f566587224402b5d301745dae6c8ae762a08ab69fdb2916dc997a3541dd36d), [shady](https://sepolia.etherscan.io/tx/0x0cdeccee3fa13db681fc566a53004c7ff9c596f16a4994310b9b1dad21b8e0b4), [judge](https://sepolia.etherscan.io/tx/0x3f6bddfb99c24ae1fa378015bdd06eee9b8bed347abd725ffe0ea75cd1659631), [setSubregistry on recourse-agents.eth](https://sepolia.etherscan.io/tx/0x26185e36f261a3b3c8dbd2bf4e59ffd5774642b4425d99a8330d54174edaf015) |
+| Phase 2: Enhanced Access Control, scorer `0x9aC0090B7ded63c93e48645B0016ed1b5D7d43e9` may set only `recourse.score` and `recourse.updated`, per subname | [8 grants](https://sepolia.etherscan.io/tx/0xc944febceaac8fe35b6f83184a848c83a2b938a89ce88c05c4649105ee4f9883), [scorer funded](https://sepolia.etherscan.io/tx/0x12d60bdf7bca8399f697b1f4dfe03e261b0432bc96749d5f08b70f3fbbf5eb59), [scorer writes recourse.updated on diligence](https://sepolia.etherscan.io/tx/0xf5e0076d1f94e797ab3b2887b0046b363f4f1440feb32bb2717ac2f353f15c66); its `setText agent-context` and `setAddr` are refused (simulated) |
+
 Checked through UniversalResolverV2 after the run: `diligence.recourse-agents.eth` addr is `0x511F...F47B` via our resolver; Shady's `agent-context` JSON (with `demoAdversary: true`) and `agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][240]` = "1" read back.
 
 ## Accounts (addresses only; keys in `.env`)
@@ -95,7 +99,7 @@ Checked through UniversalResolverV2 after the run: `diligence.recourse-agents.et
 | Judge (verifier) | `0xcD5fDf992322794586DeFcEC0f3E829647F7cC66` (0.0.11725293, [funded](https://hashscan.io/testnet/transaction/0x61046abc7a62d3ccc4e15621faed8c58c636fb9983a77295df004838d70fb3bc)) |
 | ENS owner (Sepolia) | `0x5baE37C0B996e96a3a58039DA1dAab87eF34481e` |
 | Tachi | `0x2ba88F23b5cB1723c1164DDC830eF5C287947b20` |
-| Scorer (ENS records) | not generated yet |
+| Scorer (ENS records, Sepolia) | `0x9aC0090B7ded63c93e48645B0016ed1b5D7d43e9` (key generated into `.env` by `ens:phase2`, D-017) |
 
 ## ERC-8004 identities (Hedera testnet, official v2.0.0 Identity registry `0x8004A818BFB912233c491871b3d84c89A494BD9e`, D-011)
 
@@ -165,6 +169,10 @@ Each agent registered itself, so its `agentWallet` metadata is its own address (
 - Hashio caps an address-filtered `eth_getLogs` by time, not 1000 blocks: 200k blocks pass, 300k are refused. The scorer now reads 100k blocks per call, so a week-long scan is a few calls (matters for the dashboard on Vercel).
 - ENS phase 1 executed (links above). Records-only subnames resolve through UniversalResolverV2 (the D-010 open risk is closed); ENSIP-25 records were added now that the agents have ERC-8004 ids.
 - Circle USDC (D-014): the faucet only delivers to explicitly associated accounts (found by the developer in the ETHGlobal Hedera channel). Bootstrap now associates every account we hold a key for; `testnet:check` prints each account's association (explicit, automatic, none). All six accounts associated. API.md and ANNOUNCEMENT.md tell outside teams to associate first, with the one-line `cast send`.
+- WHBAR Plan B researched read-only (D-015): Hedera's ERC-20 WHBAR needs no association and would be the fallback; not adopted (needs per-token prices and scoring).
+- Scorer fix (D-016): "first review of a job" was first from anyone, so a stranger could block the buyer's own review; now the buyer's first. `explainFeedback` gives every review its reason (for the dashboard). Test first; scorer 12/12.
+- `testnet:sybil` written (20 reviewers derived from the deployer key, 100/100 for Shady on the live registry). Dry run: about 42.5 HBAR (0.85 per review, about 1.3 per new account), the deployer has 20.8, so it refused to start (floor 10 HBAR). Waiting on the architect: more faucet HBAR for the deployer, or fewer reviewers.
+- ENS phase 2 executed (D-017, links above).
 
 ## Timeline notes
 

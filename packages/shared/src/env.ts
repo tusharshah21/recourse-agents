@@ -58,10 +58,13 @@ export const envSchema = z.object({
   ENSV2_ETH_REGISTRAR: address.prefault("0x8c2e866b439358c41ae05de9cbe8a00bfefaffca"),
   ENSV2_VERIFIABLE_FACTORY: address.prefault("0xd2a632d8a8b67c2c4398c255cbd7af8dd7236198"),
   ENSV2_PERMISSIONED_RESOLVER_IMPL: address.prefault("0xdce5205a553573ffd47629327dddf36186022ffa"),
+  ENSV2_ETH_REGISTRY: address.prefault("0xdedb92913a25abe1f7bcdd85d8a344a43b398b67"),
+  ENSV2_USER_REGISTRY_IMPL: address.prefault("0x0f99e7ea74903afcb7224d0354fd7428a6f92917"),
   // Circle testnet USDC on Sepolia: pays the name registration
   SEPOLIA_USDC_ADDRESS: address.prefault("0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238"),
   /** Our PermissionedResolver proxy, written by ens:setup --execute. */
   ENS_RESOLVER_ADDRESS: address.optional(),
+  ENS_USER_REGISTRY_ADDRESS: address.optional(),
 
   // Tachi on Bitcoin Signet (brief 4.3)
   TACHI_RPC_URL: z.url().default("https://rpc-signet.tachibtc.com"),
