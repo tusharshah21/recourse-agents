@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
-    "secrets:scan": "gitleaks git --redact --no-banner ."
+    "secrets:scan": "gitleaks git --redact --no-banner .",
+    "abi": "cd contracts && forge build && cd .. && node scripts/gen-abi.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
