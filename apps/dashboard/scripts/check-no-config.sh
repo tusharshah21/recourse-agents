@@ -9,11 +9,12 @@ PORT=3917
 node_modules/.bin/next start -p "$PORT" >/dev/null 2>&1 &
 trap 'kill $! 2>/dev/null' EXIT
 for _ in $(seq 60); do curl -sf "localhost:$PORT/how" >/dev/null && break; sleep 1; done
-for page in / /sybil /feed /pnl; do
+for page in / /sybil /feed /pnl /town; do
   body=$(curl -s -w '\n%{http_code}' "localhost:$PORT$page")
   [[ ${body##*$'\n'} == 200 && $body == *"Configuration missing"* ]] || { echo "FAIL $page"; exit 1; }
   echo "ok $page: Configuration missing, 200"
 done
 code=$(curl -s -o /dev/null -w '%{http_code}' "localhost:$PORT/how"); [[ $code == 200 ]] || { echo "FAIL /how $code"; exit 1; }
+code=$(curl -s -o /dev/null -w '%{http_code}' "localhost:$PORT/town/data"); [[ $code == 503 ]] || { echo "FAIL /town/data $code"; exit 1; }
 code=$(curl -s -o /dev/null -w '%{http_code}' "localhost:$PORT/no-such-page"); [[ $code == 404 ]] || { echo "FAIL 404 page $code"; exit 1; }
-echo "ok /how 200, unknown page 404"
+echo "ok /how 200, /town/data 503, unknown page 404"
