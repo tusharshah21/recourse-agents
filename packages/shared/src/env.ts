@@ -98,6 +98,9 @@ export const envSchema = z.object({
   AGENTS_PORT: port.default(8080),
   AGENTS_PUBLIC_URL: z.url().optional(),
   DATA_DIR: z.string().default(".recourse"),
+  // Hosted stores on a free tier with no disk (D-008): Upstash Redis REST
+  UPSTASH_REDIS_REST_URL: z.url().optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
 
   // Scorer (PE-D-030)
   SCORER_IGNORE_FUNDERS: addressList.prefault(""),

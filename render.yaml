@@ -1,0 +1,41 @@
+# Render blueprint, free plan ($0, D-008): one web service runs every agent (Diligence, Prober, Shady, verifier).
+# Free services sleep after 15 idle minutes; an external pinger on /health keeps it awake. No disk: delivery and
+# intent stores live in Upstash Redis; everything else is rebuilt from the chain on start.
+services:
+  - type: web
+    name: recourse-agents
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    startCommand: pnpm agents:serve
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: RECOURSE_MODE
+        value: testnet
+      - key: LISTEN_HOST
+        value: 0.0.0.0
+      - key: AGENTS_PORT
+        value: "10000"
+      - key: LOG_LEVEL
+        value: info
+      # Set in the dashboard (never in git):
+      - key: AGENTS_PUBLIC_URL
+        sync: false
+      - key: RECOURSE_WORLD_JSON
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: DILIGENCE_PRIVATE_KEY
+        sync: false
+      - key: PROBER_PRIVATE_KEY
+        sync: false
+      - key: SHADY_PRIVATE_KEY
+        sync: false
+      - key: JUDGE_PRIVATE_KEY
+        sync: false

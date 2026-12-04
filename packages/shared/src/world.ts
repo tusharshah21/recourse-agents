@@ -41,3 +41,8 @@ export function readWorld(path: string): WorldConfig | null {
   if (!existsSync(path)) return null;
   return worldConfig.parse(JSON.parse(readFileSync(path, "utf8")));
 }
+
+/** The world from `RECOURSE_WORLD_JSON` (hosted: Render, Vercel) or else from a file (local). */
+export function loadWorld(path: string, json = process.env.RECOURSE_WORLD_JSON): WorldConfig | null {
+  return json?.trim() ? worldConfig.parse(JSON.parse(json)) : readWorld(path);
+}
