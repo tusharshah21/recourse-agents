@@ -178,6 +178,18 @@ export function createPaywall(config: PaywallConfig, routes: PaidRoute[]): Paywa
   }
 
   const handle: Handler = async (req: IncomingMessage, res: ServerResponse, path: string) => {
+    // Free index: what this seller sells and on which terms (the prober and outside buyers read it).
+    if (path === "/" && req.method === "GET") {
+      sendJson(res, 200, {
+        seller: me,
+        chainId: cfg.chainId,
+        escrow: cfg.escrow,
+        token: cfg.token,
+        evaluator: cfg.evaluator,
+        routes: routes.map((r) => ({ path: r.path, schema: r.schema, description: r.description, minPrice: r.minPrice.toString() })),
+      });
+      return true;
+    }
     for (const route of routes) {
       const params = matchPath(route.path, path);
       if (!params) continue;
