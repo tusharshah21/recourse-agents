@@ -1,3 +1,4 @@
+// SUPERSEDED by ens:app (D-020): this registered in the r2 deployment, which the official ENS app does not read.
 // pnpm ens:setup [--execute]: ENS phase 1 on Sepolia (ENSv2, D-010): our own PermissionedResolver, the parent name
 // registered with it, and records-only subnames (one per agent) on that resolver. Dry run unless --execute: it reads
 // everything, simulates what can be simulated without USDC (resolver deploy, commit) and prints the records.
@@ -5,7 +6,6 @@ import { join } from "node:path";
 import { loadEnv, need, sepoliaChain } from "@recourse/shared";
 import { loadWorld } from "@recourse/shared/world";
 import {
-  concat,
   createPublicClient,
   createWalletClient,
   encodeFunctionData,
@@ -14,16 +14,15 @@ import {
   formatUnits,
   http,
   namehash,
-  numberToHex,
   parseAbi,
   toHex,
   zeroAddress,
   zeroHash,
-  type Address,
   type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { EXECUTE, ROOT, setEnvLines } from "../testnet/common";
+import { erc7930 } from "./erc7930";
 
 const registrarAbi = parseAbi([
   "function isAvailable(string label) view returns (bool)",
@@ -48,17 +47,8 @@ const YEAR = 365n * 24n * 3600n;
 // PermissionedResolverLib: each setter role and its admin (<< 128); the owner holds all of them on every name.
 const ROLES = [0n, 4n, 8n, 28n, 32n, 36n, 124n].reduce((m, b) => m | (1n << b) | (1n << (b + 128n)), 0n);
 
-/** ERC-7930 interoperable address: version 1, chain type eip155, chain reference, address. */
-export function erc7930(chainId: number, addr: Address): Hex {
-  const ref = numberToHex(chainId);
-  const refBytes = ref.length % 2 ? `0x0${ref.slice(2)}` : ref;
-  return concat(["0x0001", "0x0000", numberToHex((refBytes.length - 2) / 2, { size: 1 }), refBytes as Hex, "0x14", addr]);
-}
-
 async function main() {
   const env = loadEnv();
-  // ERC-7930 example 1, verbatim from the EIP: a wrong encoder must never reach a record.
-  if (erc7930(1, "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045").toLowerCase() !== "0x00010000010114d8da6bf26964af9d7eed9e03e53415d37aa96045") throw new Error("ERC-7930 encoder is wrong");
   console.log(`\n== ens:setup ${EXECUTE ? "(EXECUTE: sends transactions)" : "(dry run: reads and simulations only)"}`);
   const chain = sepoliaChain(need(env, "SEPOLIA_RPC_URL"));
   const reader = createPublicClient({ chain, transport: http() });

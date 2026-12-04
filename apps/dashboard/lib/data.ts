@@ -6,7 +6,7 @@ import { hashscan, Mirror, worldScorer } from "@recourse/hedera";
 import { explainFeedback, pnl, readJobs, type AgentScore } from "@recourse/scorer";
 import { hederaChain, sepoliaChain } from "@recourse/shared";
 import { loadWorld, type WorldConfig } from "@recourse/shared/world";
-import { createPublicClient, encodeAbiParameters, getAddress, http, keccak256, namehash, parseAbi, toHex, type Address } from "viem";
+import { createPublicClient, getAddress, http, keccak256, parseAbi, toHex, type Address } from "viem";
 
 // An empty variable (as Vercel and shells can leave them) means "use the default", hence `||`, not `??`.
 const env = (key: string, fallback: string) => process.env[key] || fallback;
@@ -26,10 +26,11 @@ export const demoToken = /demo/i.test(world.tokenSymbol);
 export const agents = world.agents;
 export const nameOf = (a: Address) => world.agents.find((x) => getAddress(x.address) === getAddress(a))?.name ?? null;
 
-// ENS (Sepolia, ENSv2 r2): resolve through UniversalResolverV2, which finds our names (D-010 update, D-018).
+// ENS (Sepolia, ENSv2, the contract set the official ENS app reads, D-020): names resolve through viem's default
+// (canonical) universal resolver; ENS_UNIVERSAL_RESOLVER overrides it.
 export const ens = {
   parent: env("ENS_PARENT_NAME", "recourse-agents.eth"),
-  universalResolver: env("ENS_UNIVERSAL_RESOLVER", "0x2f8a180604c42457cb56c7c4f708748ff1f91df1") as Address,
+  universalResolver: (process.env.ENS_UNIVERSAL_RESOLVER || undefined) as Address | undefined,
   resolver: (process.env.ENS_RESOLVER_ADDRESS || undefined) as Address | undefined,
   scorer: (process.env.ENS_SCORER_ADDRESS || undefined) as Address | undefined,
 };
@@ -49,14 +50,15 @@ export interface EnsView {
 
 export async function ensOf(agentName: string, wallet: Address): Promise<EnsView> {
   const name = `${agentName}.${ens.parent}`;
-  const ur = { name, universalResolverAddress: ens.universalResolver };
+  const ur = { name, ...(ens.universalResolver ? { universalResolverAddress: ens.universalResolver } : {}) };
   const [address, updated, scorerKeys] = await Promise.all([
     sepolia.getEnsAddress(ur).catch(() => null),
     sepolia.getEnsText({ ...ur, key: "recourse.updated" }).catch(() => null),
     ens.resolver && ens.scorer
       ? Promise.all(
           SCORER_KEYS.map(async (key) => {
-            const resource = BigInt(keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "bytes32" }], [namehash(name), keccak256(toHex(key))])));
+            // This resolver version scopes a setter grant by key: resource = keccak256(key) (D-020).
+            const resource = BigInt(keccak256(toHex(key)));
             const ok = await sepolia.readContract({ address: ens.resolver!, abi: resolverAbi, functionName: "hasRoles", args: [resource, ROLE_SET_TEXT, ens.scorer!] }).catch(() => false);
             return [key, ok] as const;
           }),

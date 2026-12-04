@@ -27,6 +27,7 @@
     "testnet:demo": "tsx --env-file-if-exists=.env scripts/testnet/demo.ts",
     "ens:setup": "tsx --env-file-if-exists=.env scripts/ens/setup.ts",
     "ens:phase2": "tsx --env-file-if-exists=.env scripts/ens/phase2.ts",
+    "ens:app": "tsx --env-file-if-exists=.env scripts/ens/app.ts",
     "agents:serve": "tsx --env-file-if-exists=.env scripts/serve.ts"
   },
   "devDependencies": {

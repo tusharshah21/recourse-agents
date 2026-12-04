@@ -44,7 +44,7 @@ The dashboard (`apps/dashboard`, Next.js) is read-only: it holds no keys and onl
 3. **Root Directory**: click **Edit** and choose `apps/dashboard`. Framework preset: Next.js (detected). Leave the build and install commands at their defaults; Vercel installs the pnpm workspace from the repository root.
 4. **Environment Variables** (all public values, no secrets):
    - `RECOURSE_WORLD_JSON`: the same JSON as on Render (`cat ~/code/recourse-agents/.recourse/world.hosted.json`).
-   - `ENS_RESOLVER_ADDRESS`: `0x5866b0C2C64bf441d2074B784Cfc2B2EEDA20b48`
+   - `ENS_RESOLVER_ADDRESS`: `0xff35f5BB04b2a8dE4D555f246cC8FF93874987E6` (our resolver in the set the ENS app reads, D-020)
    - `ENS_SCORER_ADDRESS`: `0x9aC0090B7ded63c93e48645B0016ed1b5D7d43e9`
    - Optional `SEPOLIA_RPC_URL`: leave it out; the dashboard uses a public Sepolia RPC by default. Do not paste the one from `.env` if it carries an API key.
 5. **Deploy**. Open the URL Vercel gives (for example `https://recourse-agents.vercel.app`): the Agents page should list diligence, prober, shady and judge with their ENS names marked "resolves".

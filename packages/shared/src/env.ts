@@ -65,6 +65,13 @@ export const envSchema = z.object({
   /** Our PermissionedResolver proxy, written by ens:setup --execute. */
   ENS_RESOLVER_ADDRESS: address.optional(),
   ENS_USER_REGISTRY_ADDRESS: address.optional(),
+  // The ENSv2 contract set the official ENS app reads (D-020); the ENSV2_* keys above are the superseded r2 set.
+  ENS_APP_REGISTRAR: address.prefault("0xf633e7FC17e2bbE0D0965D18ec1821dcB754a3d3"),
+  ENS_APP_FACTORY: address.prefault("0xDa70306C98E97eCe36F997a21368e53298572991"),
+  ENS_APP_RESOLVER_IMPL: address.prefault("0x115eb53F0c60696633855F90b138178Fb40b2b2C"),
+  ENS_APP_USER_REGISTRY_IMPL: address.prefault("0x0822d199699f0a9D378617817a1439663234a126"),
+  ENS_APP_RESOLVER_ADDRESS: address.optional(),
+  ENS_APP_USER_REGISTRY_ADDRESS: address.optional(),
 
   // Tachi on Bitcoin Signet (brief 4.3)
   TACHI_RPC_URL: z.url().default("https://rpc-signet.tachibtc.com"),

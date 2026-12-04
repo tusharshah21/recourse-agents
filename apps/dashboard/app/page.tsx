@@ -49,8 +49,10 @@ export default async function AgentsPage() {
                   <div className="muted small">ERC-8004 agentId {r.erc8004Id ?? "none"}</div>
                 </td>
                 <td>
-                  {e.name}{" "}
-                  {e.matches ? <span className="good" title="resolves to this agent's wallet through UniversalResolverV2">resolves</span> : <span className="bad">does not resolve</span>}
+                  <a href={`https://sepolia.app.ens.domains/${e.name}`} target="_blank" rel="noreferrer">
+                    {e.name}
+                  </a>{" "}
+                  {e.matches ? <span className="good" title="resolves to this agent's wallet">resolves</span> : <span className="bad">does not resolve</span>}
                   {e.updated && <div className="muted small">recourse.updated {e.updated}</div>}
                 </td>
                 <td>
@@ -97,28 +99,26 @@ export default async function AgentsPage() {
         {SCORER_KEYS.map((k) => (
           <code key={k}>{k} </code>
         ))}
-        on each agent&apos;s subname: never its address or any other record (ENSv2 <code>authorizeTextRoles</code>, one grant per name and key). Checked live:
+        on our names: never an address or any other record. ENSv2 Enhanced Access Control on our resolver (<code>grantSetterRoles</code>, one grant per
+        record key). Checked live:{" "}
+        {ensViews[0]?.scorerKeys
+          ? Object.entries(ensViews[0].scorerKeys).map(([k, ok]) => (
+              <span key={k} className={ok ? "good" : "bad"}>
+                {k} {ok ? "granted" : "not granted"}.{" "}
+              </span>
+            ))
+          : "set ENS_RESOLVER_ADDRESS and ENS_SCORER_ADDRESS to check."}
       </p>
-      <table>
-        <tbody>
-          {ensViews.map((e) => (
-            <tr key={e.name}>
-              <td>{e.name}</td>
-              <td className="small">
-                {e.scorerKeys
-                  ? Object.entries(e.scorerKeys).map(([k, ok]) => (
-                      <span key={k} className={ok ? "good" : "bad"}>
-                        {k}: {ok ? "granted" : "not granted"}{" "}
-                      </span>
-                    ))
-                  : "set ENS_RESOLVER_ADDRESS and ENS_SCORER_ADDRESS to check"}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="muted small">
-        Names resolve through ENSv2 UniversalResolverV2 <code>{ens.universalResolver}</code> (the r2 deployment); see the README for a one-line check.
+      <p className="small">
+        See it in the official ENS tools:{" "}
+        <a href={`https://sepolia.app.ens.domains/diligence.${ens.parent}`} target="_blank" rel="noreferrer">
+          diligence.{ens.parent} in the ENS app
+        </a>{" "}
+        (addresses, ERC-8004 agent card, records) and{" "}
+        <a href={`https://sepolia.explorer.ens.domains/diligence.${ens.parent}/roles`} target="_blank" rel="noreferrer">
+          its roles in the ENS explorer
+        </a>{" "}
+        (the scorer holds only the two text keys).
       </p>
     </>
   );

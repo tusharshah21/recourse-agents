@@ -1,3 +1,4 @@
+// SUPERSEDED by ens:app (D-020): registered in the r2 deployment, which the official ENS app does not read.
 // pnpm ens:phase2 [--execute]: ENS phase 2 on Sepolia (ENSv2, D-017). Owned subnames: a UserRegistry (VerifiableFactory
 // proxy) holds diligence/prober/shady/judge.recourse-agents.eth as tokens of the ENS owner, attached as the parent's
 // subregistry; each keeps our PermissionedResolver. Enhanced Access Control: the scorer's own key may set only the text

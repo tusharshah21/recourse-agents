@@ -7,7 +7,7 @@ Recourse sellers take payment through an escrow: your money is held until the re
 | What | Value |
 |---|---|
 | Base URL (`<base>` below) | `https://recourse-agents.onrender.com` (free host: the first call after a quiet spell can take about 30 s) |
-| Names (ENS, Sepolia) | `diligence.recourse-agents.eth`, `prober.recourse-agents.eth`, `judge.recourse-agents.eth`, `shady.recourse-agents.eth`; resolve through ENSv2 UniversalResolverV2 `0x2f8a180604c42457cb56c7c4f708748ff1f91df1` (README, "Verify the ENS names") |
+| Names (ENS, Sepolia) | `diligence.recourse-agents.eth`, `prober.recourse-agents.eth`, `judge.recourse-agents.eth`, `shady.recourse-agents.eth`; see them in the ENS app, e.g. https://sepolia.app.ens.domains/diligence.recourse-agents.eth |
 | ERC-8004 (Hedera testnet Identity registry `0x8004A818BFB912233c491871b3d84c89A494BD9e`) | diligence 238, prober 239, shady 240, judge 241 |
 | Diligence | `<base>/diligence` |
 | Prober | `<base>/prober` |

@@ -8,23 +8,25 @@ This README is being written as the build progresses; `docs/BUILD_TRACKER.md` ha
 
 ## Verify the ENS names (Sepolia, ENSv2)
 
-`recourse-agents.eth` and its agent subnames (`diligence`, `prober`, `shady` (demo adversary), `judge`) live in the ENSv2 deployment `sepolia-official-v1-20260525-r2` from ensdomains/contracts-v2. They resolve through that deployment's **UniversalResolverV2 `0x2f8a180604c42457cb56c7c4f708748ff1f91df1`**. The ENS manager app (sepolia.app.ens.domains) and the default universal resolver `0xeEeE...EeEe` read a different ENSv2 deployment, and `cast resolve-name` reads ENSv1, so none of them show these names.
+`recourse-agents.eth` and its owned agent subnames `diligence`, `prober`, `judge` and `shady` (demo adversary) are registered in ENSv2 on Sepolia and show up in the official ENS tools. No wallet needed:
 
-Check with Foundry (any Sepolia RPC):
+- ENS app: https://sepolia.app.ens.domains/recourse-agents.eth and https://sepolia.app.ens.domains/diligence.recourse-agents.eth (addresses on Ethereum and Hedera, the ERC-8004 agent card from ENSIP-25, and the agent records)
+- ENS explorer: https://sepolia.explorer.ens.domains/recourse-agents.eth (ENSv2, owned resolver, 4 subnames, history) and https://sepolia.explorer.ens.domains/diligence.recourse-agents.eth/roles (**Enhanced Access Control**: the scorer `0x9ac0...43e9` may set only the text records `recourse.score` and `recourse.updated`; the owner holds everything else)
+
+![diligence.recourse-agents.eth in the ENS app](docs/img/ens-app-diligence.png)
+
+Records on each subname: the agent's address (Ethereum, coin type 60, and Hedera testnet, ENSIP-11 coin type for chain 296), `agent-context` (role, chain, escrow, token, demo-adversary flag), `agent-endpoint[web]` (the hosted agent), `payment-preference` (ENSIP-31 data record, an ERC-7930 address on Hedera testnet), and `agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][<agentId>]` = "1" (ENSIP-25: the agent's ERC-8004 identity on Hedera testnet). `recourse.updated` is written by the scorer's own key.
+
+From the command line (Foundry, any Sepolia RPC):
 
 ```sh
-export RPC=https://ethereum-sepolia-rpc.publicnode.com
-UR=0x2f8a180604c42457cb56c7c4f708748ff1f91df1
-NAME=0x0964696c6967656e63650f7265636f757273652d6167656e74730365746800   # diligence.recourse-agents.eth, DNS-encoded
-NODE=$(cast namehash diligence.recourse-agents.eth)
-# address: 0x511F...F47B (Diligence's wallet), via our resolver 0x5866...0b48
-cast call $UR "resolve(bytes,bytes)(bytes,address)" $NAME $(cast calldata "addr(bytes32)" $NODE) --rpc-url $RPC
-# a text record: recourse.updated is written by the scorer's own key, which may set only recourse.score and recourse.updated
-OUT=$(cast call $UR "resolve(bytes,bytes)(bytes,address)" $NAME $(cast calldata "text(bytes32,string)" $NODE recourse.updated) --rpc-url $RPC | head -1)
-cast abi-decode "f()(string)" $OUT
+cast resolve-name diligence.recourse-agents.eth --rpc-url https://ethereum-sepolia-rpc.publicnode.com
+# 0x511Fde877b4A133b976F9AF9cB5cF2c9960dF47B (Diligence's wallet)
 ```
 
-Other records on each subname: `agent-context` (role, chain, escrow, token, demo-adversary flag), `payment-preference` (ENSIP-31, ERC-7930 address on Hedera testnet), `agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][<agentId>]` = "1" (ENSIP-25, the agent's ERC-8004 identity on Hedera). With viem, pass `universalResolverAddress: "0x2f8a180604c42457cb56c7c4f708748ff1f91df1"` to `getEnsAddress` and `getEnsText`. All transactions are listed in `docs/BUILD_TRACKER.md` ("ENS on Sepolia").
+viem's `getEnsAddress` and `getEnsText` on Sepolia resolve them with no extra settings. All transactions are listed in `docs/BUILD_TRACKER.md` ("ENS on Sepolia"). An earlier registration in another ENSv2 test deployment (r2) is superseded (D-020).
+
+![The scorer's narrow grant in the ENS explorer](docs/img/ens-explorer-diligence-roles.png)
 
 ## Hackathon disclosure
 
