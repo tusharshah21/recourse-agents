@@ -1,6 +1,6 @@
 import { getAddress, type Address, type Hex } from "viem";
 import { describe, expect, it } from "vitest";
-import { classify, computeScores, costToFake, defaultParams, GROUNDING_TAG, Outcome, rawCost, rawScore, type FeedbackRow, type ReceiptRow, type ScoreParams } from "../src";
+import { classify, computeScores, costToFake, defaultParams, explainFeedback, GROUNDING_TAG, Outcome, rawCost, rawScore, type FeedbackRow, type ReceiptRow, type ScoreParams } from "../src";
 
 const A = (n: number) => getAddress(`0x${n.toString(16).padStart(40, "0")}`);
 const VERIFIER = A(0x99);
@@ -70,6 +70,28 @@ describe("grounded score", () => {
     expect(book([rec], { feedback: [fb(B1, 40, 1), fb(B1, 100, 2)] }).rows[0]!.observation).toBe(0.4);
     expect(book([rec], { feedback: [fb(B2, 0, 1)] }).rows[0]!.observation).toBe(1);
     expect(book([rec], { feedback: [fb(B1, 0, 1, "other")] }).rows[0]!.observation).toBe(1);
+  });
+
+  it("a stranger reviewing the job first does not block the buyer's grounded review", () => {
+    const rec = r(B1, SELLER, Outcome.Released);
+    const fb = (client: Address, value: number, order: number): FeedbackRow => ({ agent: SELLER, client, value, tag1: GROUNDING_TAG, tag2: rec.jobId, order });
+    // The seller's sock puppet posts 100 on the buyer's job first; the buyer's own 20 must still refine the release.
+    expect(book([rec], { feedback: [fb(B2, 100, 1), fb(B1, 20, 2)] }).rows[0]!.observation).toBe(0.2);
+  });
+
+  it("explains why each review counts or not", () => {
+    const rec = r(B1, SELLER, Outcome.Released);
+    const other = r(B2, A(2), Outcome.Released);
+    const fb = (client: Address, tag2: Hex, order: number, tag1 = GROUNDING_TAG, agent = SELLER): FeedbackRow => ({ agent, client, value: 90, tag1, tag2, order });
+    const rows = [fb(B1, rec.jobId, 1), fb(B1, rec.jobId, 2), fb(B2, rec.jobId, 3), fb(A(300), job(), 4), fb(B1, rec.jobId, 5, "starred"), fb(B2, other.jobId, 6)];
+    expect(explainFeedback(rows, [rec, other]).map((e) => [e.counts, e.reason])).toEqual([
+      [true, "grounded: the buyer of a settled job"],
+      [false, "the buyer already reviewed this job"],
+      [false, "the reviewer did not pay for this job"],
+      [false, "names no receipt"],
+      [false, "no Recourse receipt tag"],
+      [false, "the receipt is for another seller"],
+    ]);
   });
 
   it("Sybil feedback moves the raw score and leaves the grounded score alone", () => {

@@ -102,9 +102,44 @@ export function labelFor(confidence: number): ConfidenceLabel {
 const ZERO = "0x0000000000000000000000000000000000000000";
 const DAY = 86_400;
 
+export interface ExplainedFeedback {
+  row: FeedbackRow;
+  counts: boolean;
+  reason: string;
+}
+
+/**
+ * Why each review counts toward a grounded score or not (D-014 grounding; the dashboard's Sybil view). A review counts
+ * when it carries the Recourse tag, names a receipt, comes from that receipt's buyer, is about its seller, and is the
+ * buyer's first review of the job. Firsts are per buyer: a stranger reviewing someone else's job first blocks nothing.
+ */
+export function explainFeedback(feedback: FeedbackRow[], receipts: ReceiptRow[]): ExplainedFeedback[] {
+  const byJob = new Map(receipts.map((r) => [r.jobId.toLowerCase(), r]));
+  const reviewed = new Set<string>();
+  const out = new Map<FeedbackRow, ExplainedFeedback>();
+  for (const f of [...feedback].sort((a, b) => a.order - b.order)) {
+    const r = byJob.get(f.tag2.toLowerCase());
+    const reason =
+      f.tag1 !== GROUNDING_TAG
+        ? "no Recourse receipt tag"
+        : !r
+          ? "names no receipt"
+          : getAddress(f.client) !== getAddress(r.buyer)
+            ? "the reviewer did not pay for this job"
+            : getAddress(f.agent) !== getAddress(r.seller)
+              ? "the receipt is for another seller"
+              : reviewed.has(r.jobId.toLowerCase())
+                ? "the buyer already reviewed this job"
+                : null;
+    if (!reason) reviewed.add(r!.jobId.toLowerCase());
+    out.set(f, { row: f, counts: !reason, reason: reason ?? "grounded: the buyer of a settled job" });
+  }
+  return feedback.map((f) => out.get(f)!);
+}
+
 /**
  * Apply the counting rules: self-dealing and one-hop funding links are excluded, unless both sides are declared demo
- * agents (then counted and labelled). A receipt's first matching grounded feedback refines a release.
+ * agents (then counted and labelled). The buyer's first grounded review of a released job refines it.
  */
 export function classify(receipts: ReceiptRow[], feedback: FeedbackRow[], firstFunder: Map<Address, Address | null>, p: ScoreParams): Classified[] {
   const ignore = new Set([ZERO, ...p.ignoreFunders].map((a) => getAddress(a)));
@@ -113,15 +148,13 @@ export function classify(receipts: ReceiptRow[], feedback: FeedbackRow[], firstF
     const f = firstFunder.get(a);
     return f && !ignore.has(getAddress(f)) ? getAddress(f) : null;
   };
-  const firstByJob = new Map<string, FeedbackRow>();
-  for (const f of [...feedback].sort((a, b) => a.order - b.order)) {
-    if (f.tag1 !== GROUNDING_TAG) continue;
-    const key = f.tag2.toLowerCase();
-    if (!firstByJob.has(key)) firstByJob.set(key, f);
-  }
+  const groundedByJob = new Map(
+    explainFeedback(feedback, receipts)
+      .filter((e) => e.counts)
+      .map((e) => [e.row.tag2.toLowerCase(), e.row]),
+  );
   return receipts.map((r) => {
-    const fb = firstByJob.get(r.jobId.toLowerCase()) ?? null;
-    const grounded = fb && getAddress(fb.client) === getAddress(r.buyer) && getAddress(fb.agent) === getAddress(r.seller) ? fb : null;
+    const grounded = groundedByJob.get(r.jobId.toLowerCase()) ?? null;
     const observation = r.outcome === Outcome.Released ? (grounded ? Math.min(100, Math.max(0, grounded.value)) / 100 : 1) : 0;
     const base = { ...r, observation, feedback: grounded, sameOperator: false };
     if (getAddress(r.buyer) === getAddress(r.seller)) return { ...base, counted: false, excludedBy: "self-dealing" as const };
