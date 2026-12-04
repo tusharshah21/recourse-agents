@@ -55,6 +55,18 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 | Tachi | `0x2ba88F23b5cB1723c1164DDC830eF5C287947b20` |
 | Scorer (ENS records) | not generated yet |
 
+## ERC-8004 identities (Hedera testnet, official v2.0.0 Identity registry `0x8004A818BFB912233c491871b3d84c89A494BD9e`, D-011)
+
+Each agent registered itself, so its `agentWallet` metadata is its own address (checked after each registration).
+
+| Agent | agentId | Registration |
+|---|---|---|
+| buyer | 237 | [tx](https://hashscan.io/testnet/transaction/0x024d4cf5ee7e86cd2adfafad3cdc887db12cb01c78bf5d5c5cb10ad666b48e4c) |
+| diligence | 238 | [tx](https://hashscan.io/testnet/transaction/0xc5bb3d18839cc173b8eaeb4f0fab14541dabc7080f820999c6ef35ad48387b7d) |
+| prober | 239 | [tx](https://hashscan.io/testnet/transaction/0x474ce7551e5dae514f5bf41a4862e29636864809a80b4f7e19582547b969730d) |
+| shady (demo adversary) | 240 | [tx](https://hashscan.io/testnet/transaction/0x51dde9f5351b6dbb0059e2e5f1441c766e79b85100161e3ecce61d2b792ae676) |
+| judge (verifier) | 241 | [tx](https://hashscan.io/testnet/transaction/0x0131848529ec4f6ab4804e4f48afd023577c044ef3aae46038128e406ad3b22b) |
+
 ## Risks
 
 | Id | Risk | Mitigation |
