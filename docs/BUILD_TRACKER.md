@@ -87,7 +87,7 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 - `testnet:probe --execute`: fresh contracts now auto-associate (max_automatic_token_associations -1), so the old assertion failed; the probe now proves explicit association leaves a USDC relationship. PROBE OK (D-007).
 - `testnet:bootstrap --execute`: escrow deployed at 100 bps and associated explicitly; escrow and fee recipient assert as receivable; five agent accounts created with 5 HBAR each; world config written. USDC grants skipped (deployer has none).
 - Script fixes: HTS `balanceOf` reverts for missing accounts (read as 0); bootstrap skips unaffordable grants. An `EXIT=0` after a failed probe was my WSL invocation (`wsl.exe` without `-e` expanded `$?` in an outer shell), not the scripts.
-- Push: not run by Claude (developer's global rule); the developer pushes.
+- Push: the developer pushed the first 26 commits at 07:42:34 UTC; Claude does not run `git push` (developer's global rule).
 - Hosting at $0 (D-008): Upstash REST stores behind the existing interfaces (one new test), testnet agent wiring shared by `testnet:demo` and the new `agents:serve`, `render.yaml` on the free plan, `docs/HOSTING.md` with the signup steps. Local smoke run of `agents:serve` against Hedera testnet: `/health` ok, verifier root ok, Shady answers 402.
 - `testnet:demo` now does Q17 on testnet (D-009). Dry run stops on the missing USDC as it should.
 - Outside-buyer example (`scripts/examples/buy-report.ts`, viem only) runs in `demo:local` as an outside buyer and releases; `docs/API.md` and `docs/ANNOUNCEMENT.md` written.
@@ -97,4 +97,4 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 ## Timeline notes
 
 - Kickoff: 2026-12-03 17:00 UTC. First commit of this repository: 2026-12-04 (session 1). No code predates kickoff (D-001).
-- First push of the rebuild: PENDING (the developer pushes; record the UTC time here when it succeeds, `git log origin/main -1 --format=%cI` shows the last pushed commit).
+- First push of the rebuild: 2026-12-04 07:42:34 UTC by the developer (git reflog of origin/main), up to ad9fdde (26 commits, the oldest dated 2026-12-04, all after kickoff). Later pushes are done by the developer; add each time here.
