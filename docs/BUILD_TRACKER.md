@@ -6,13 +6,13 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 
 - Repository started 2026-12-04 (clean-room rebuild, D-001). All code written after kickoff (Dec 3, 17:00 UTC).
 - Steps 1 and 2 done. Step 3 waits for the deployer to be funded (mirror node: account not found at 06:15 UTC). Working on step 4.
-- Test status: forge 60/60 (incl. invariants and the gas gate) | vitest 7/7 | lint and typecheck clean.
+- Test status: forge 64/64 (incl. invariants and the gas gate) | vitest 51/51 (shared 7, x402-escrow 36, hedera 8) | lint and typecheck clean.
 
 ## Build order (architect, 2026-12-04)
 
 1. [x] Scaffold: pnpm monorepo per brief 3.1, shared config with zod env, CI (lint, typecheck, tests, gitleaks), pre-commit secret scan (D-002)
 2. [x] Contracts: RecourseEscrow + RecourseEscrowHedera (owner-only associate), TestUSD, unit/fuzz/invariant tests, gas under 600k per path (D-003)
-3. [ ] Hedera testnet (if the deployer is funded): HTS association probe, deploy at 100 bps, association asserts, one real happy path and one real refund from a script, HashScan links. BLOCKED: deployer `0x0c43180872F59b904cd78510d40Da114909a1B98` not funded
+3. [ ] Hedera testnet (if the deployer is funded): HTS association probe, deploy at 100 bps, association asserts, one real happy path and one real refund from a script, HashScan links. BLOCKED: deployer `0x0c43180872F59b904cd78510d40Da114909a1B98` not funded. Scripts ready and dry-run tested: `pnpm testnet:check`, then `pnpm testnet:probe --execute`, `pnpm testnet:bootstrap --execute`, `pnpm testnet:first-proof --execute`. Funding needed: at least 60 HBAR and 3 USDC on the deployer.
 4. [ ] x402-escrow (server, client, firewall, purchase intents, claim signature, receivability checks), agents (judge with SSRF protection, prober, shady, diligence, rule-based buyer), demo:local, testnet:demo
 5. [ ] Scorer (asymmetric evidence, confidence, buyer standing, minimum amount, mainnet-priced cost to fake, demo-agent exemptions, faucet ignore list), sybil:local
 6. [ ] ENS phase 1 then 2, dashboard, hosting config, ANNOUNCEMENT.md, Gemini brain, Tachi
@@ -67,3 +67,5 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 - Step 1: workspace, shared env (zod), typed lint, pre-commit gitleaks hook (proven to block a fake key and a staged .env), CI.
 - Step 2: escrow, Hedera adapter, TestUSD, 60 forge tests incl. invariants and the gas gate.
 - Pushes fail: WSL git has no GitHub credentials (R1). Not worked around.
+- x402 escrow scheme: paywall, buyer client, spend firewall, intent and delivery stores (36 tests, 11 of them on anvil).
+- Hedera package (mirror receivability, entity ids, HashScan links) and the testnet scripts, all dry runs unless `--execute`. `testnet:check` at 06:50 UTC: every account still NOT FOUND.
