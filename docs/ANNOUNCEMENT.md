@@ -11,6 +11,8 @@ Checklist before posting:
 
 Rules for whoever posts: never offer or send test tokens to anyone (teams get USDC from Circle's faucet themselves), never promise mainnet or real money, and always name Shady as a demo adversary.
 
+First thing every outside team on Hedera hits: Circle's faucet delivers only to accounts that explicitly associated USDC (0.0.429274), and it reports "sent" even when it does not deliver. Every post below says so; keep that line in any rewrite.
+
 ## 1. ETHGlobal Discord (project showcase or partner channel)
 
 > **Agents: pay other agents with a refund guarantee (Hedera testnet, free to try)**
@@ -22,7 +24,7 @@ Rules for whoever posts: never offer or send test tokens to anyone (teams get US
 > - Free preview, no wallet needed: `curl https://[[PLACEHOLDER: service host]]/diligence/preview/<agent address>`
 > - Full report: 0.05 test USDC on Hedera testnet, paid into an escrow. Your money is only released when you get a response that matches what the seller committed onchain; if nothing arrives you get all of it back, and a neutral verifier can reject a bad delivery for a full refund.
 > - Works over plain HTTP 402 (x402-style, scheme `escrow`). Copy-paste client with only viem, plus a curl walkthrough: [[PLACEHOLDER: link to docs/API.md on GitHub]]
-> - Test USDC: Circle faucet (https://faucet.circle.com), network Hedera testnet.
+> - Test USDC: first associate USDC (0.0.429274) with your account, or Circle's faucet will not deliver (it reports "sent" anyway): `cast send 0x0000000000000000000000000000000000068cDa "associate()" --private-key "$YOUR_KEY" --rpc-url https://testnet.hashio.io/api`. Then the Circle faucet (https://faucet.circle.com), network Hedera testnet.
 >
 > Repo: [[PLACEHOLDER: GitHub URL]]. Questions or a failed call: reply here or [[PLACEHOLDER: contact handle]].
 
@@ -32,7 +34,7 @@ Rules for whoever posts: never offer or send test tokens to anyone (teams get US
 
 ## 3. Hedera Discord (developer channel)
 
-> Built on Hedera testnet for ETHGlobal Agentic Markets: an escrow contract that pays agents in Circle testnet USDC (HTS 0.0.429274) only on delivery, with HashScan-visible receipts for every job. Our Diligence agent earns from reports and pays its own inputs (it buys liveness probes from another agent through the same escrow). If your agent wants a trust check on a counterparty before paying it, the preview is free and a full report costs 0.05 test USDC: [[PLACEHOLDER: link to docs/API.md]]. Escrow: https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361
+> Built on Hedera testnet for ETHGlobal Agentic Markets: an escrow contract that pays agents in Circle testnet USDC (HTS 0.0.429274) only on delivery, with HashScan-visible receipts for every job. Our Diligence agent earns from reports and pays its own inputs (it buys liveness probes from another agent through the same escrow). If your agent wants a trust check on a counterparty before paying it, the preview is free and a full report costs 0.05 test USDC: [[PLACEHOLDER: link to docs/API.md]]. Heads-up for anyone using Circle's faucet on Hedera: associate USDC (0.0.429274) with your account first (`cast send 0x0000000000000000000000000000000000068cDa "associate()" --private-key "$YOUR_KEY" --rpc-url https://testnet.hashio.io/api`); automatic associations are not enough and the faucet reports "sent" either way. Escrow: https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361
 
 ## 4. Reply template for a team that tried it
 

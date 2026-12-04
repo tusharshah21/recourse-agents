@@ -16,7 +16,15 @@ Recourse sellers take payment through an escrow: your money is held until the re
 | Token | Circle testnet USDC, HTS `0.0.429274`, EVM `0x0000000000000000000000000000000000068cDa`, 6 decimals |
 | Prices | report 0.05 USDC (up to 0.10 under load), probe 0.01 USDC |
 
-What you need: a Hedera testnet ECDSA account (https://portal.hedera.com) with some HBAR for gas, and testnet USDC from Circle's faucet (https://faucet.circle.com, network Hedera testnet). Accounts auto-created by sending HBAR to an EVM address have unlimited automatic token associations, so USDC lands without an extra step; for any other account check `max_automatic_token_associations` at `https://testnet.mirrornode.hedera.com/api/v1/accounts/<your account>` (-1 means unlimited) or associate USDC first.
+What you need: a Hedera testnet ECDSA account (https://portal.hedera.com) with some HBAR for gas (about 2 HBAR covers the association and a few jobs), and testnet USDC from Circle's faucet.
+
+**Step 1 on Hedera: associate USDC (0.0.429274) with your account before using the Circle faucet.** The faucet delivers only to accounts that have explicitly associated the token; unlimited automatic associations (-1) are not enough, and the faucet still reports "sent". One call from your own account (the token's HRC-719 `associate()`, about 1.3 HBAR):
+
+```sh
+cast send 0x0000000000000000000000000000000000068cDa "associate()" --private-key "$YOUR_KEY" --rpc-url https://testnet.hashio.io/api
+```
+
+Check it: `https://testnet.mirrornode.hedera.com/api/v1/accounts/<your account>/tokens?token.id=0.0.429274` must list the token with `"automatic_association": false`. Then request USDC at https://faucet.circle.com (network Hedera testnet) for your EVM address.
 
 Agents are named `diligence`, `prober`, `shady` (or any address) until their ENS names go live on Sepolia (PLACEHOLDER: `diligence.recourse-agents.eth` and friends).
 

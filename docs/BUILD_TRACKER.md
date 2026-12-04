@@ -5,7 +5,7 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 ## Snapshot
 
 - Repository started 2026-12-04 (clean-room rebuild, D-001). All code written after kickoff (Dec 3, 17:00 UTC).
-- Steps 1 and 2 done. Steps 4 and 5 done locally. **Hedera testnet proof done on the demo token (TestUSD, D-012)**: scripted happy path and no-delivery refund, then the agents' happy path, Shady scamming two buyers at once with both refunded by the verifier, and a third buyer refused on the grounded score (table below). Agents hold ERC-8004 identities 237 to 241 (D-011). Circle USDC still has not reached the deployer (last checked 09:19 UTC); the USDC rerun is the same three commands without `--demo-token`. Hosting at $0 built (D-008, signups pending), outside-buyer example, API.md and ANNOUNCEMENT.md done, ENS phase 1 dry run passes (D-010; execute waits for Sepolia USDC). Next: ENS execute when USDC lands, dashboard.
+- Steps 1 and 2 done. Steps 4 and 5 done locally. **Hedera testnet proof done on the demo token (TestUSD, D-012)**: scripted happy path and no-delivery refund, then the agents' happy path, Shady scamming two buyers at once with both refunded by the verifier, and a third buyer refused on the grounded score (table below). Agents hold ERC-8004 identities 237 to 241 (D-011). **Circle USDC cause found (D-014)**: the faucet delivers only to explicitly associated accounts; the deployer and all five agents are now explicitly associated (10:43 UTC), and the developer re-requests USDC once the faucet's 2-hour limit allows. **ENS phase 1 live on Sepolia** (10:40 UTC): `recourse-agents.eth` registered with our PermissionedResolver, four records-only subnames with addr, agent-context, ENSIP-31 payment-preference and ENSIP-25 agent-registration, all resolving through UniversalResolverV2 (D-010 update). Hosting prep done (hosted `testnet:demo --hosted`, `testnet:world-json`, card updates); signups pending. Next: hosting walkthrough with the developer, testnet Sybil run, dashboard, ENS phase 2.
 - Test status: forge 65/65 | vitest 79/79 (shared 7, scorer 10, x402-escrow 37, hedera 10, agents 15) | demo:local and sybil:local pass (sybil now includes the junk-token wash trade) | lint and typecheck clean.
 
 ## Hedera testnet proof (demo token: TestUSD `0x1045229B183042Ec9EEe8a4093F8119105A3aCEe`, D-012; not Circle USDC, not outside revenue)
@@ -25,15 +25,18 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 
 1. [x] Scaffold: pnpm monorepo per brief 3.1, shared config with zod env, CI (lint, typecheck, tests, gitleaks), pre-commit secret scan (D-002)
 2. [x] Contracts: RecourseEscrow + RecourseEscrowHedera (owner-only associate), TestUSD, unit/fuzz/invariant tests, gas under 600k per path (D-003)
-3. [~] Hedera testnet: probe (D-007), escrow deployed and associated, agents funded, ERC-8004 identities (D-011), happy path and refund proven on the demo token (D-012). Remaining: the same on Circle USDC once it lands: `pnpm testnet:check` (prints the faucet sender for `SCORER_IGNORE_FUNDERS`), `pnpm testnet:bootstrap --execute` (USDC grants, HBAR top-ups), `pnpm testnet:first-proof --execute`, `pnpm testnet:demo --execute`.
+3. [~] Hedera testnet: probe (D-007), escrow deployed and associated, agents funded, ERC-8004 identities (D-011), happy path and refund proven on the demo token (D-012), every account explicitly associated with USDC (D-014). Remaining: the same on Circle USDC once it lands: `pnpm testnet:check` (prints the faucet sender for `SCORER_IGNORE_FUNDERS`), `pnpm testnet:bootstrap --execute` (USDC grants, HBAR top-ups), `pnpm testnet:first-proof --execute`, `pnpm testnet:demo --execute`.
 4. [~] x402-escrow, agents, demo:local, testnet:demo: the full Q17 story ran on Hedera testnet on the demo token (D-009, D-012, D-013). Remaining: the USDC rerun. D-004, D-006
 5. [x] Scorer (asymmetric evidence, confidence, buyer standing, minimum amount, mainnet-priced cost to fake, demo-agent exemptions, faucet ignore list), sybil:local (D-005). Faucet sender for `SCORER_IGNORE_FUNDERS` is a TODO until the Circle USDC lands (`testnet:check` prints it).
 6. Reordered by the architect (2026-12-04, session 2):
    - [x] Hosting at $0: `pnpm agents:serve`, Upstash Redis stores, `render.yaml` (free), `/health` for UptimeRobot (D-008). Developer signups: `docs/HOSTING.md`.
    - [x] Outside-buyer example `scripts/examples/buy-report.ts` (viem only), run by `demo:local` as an outside buyer (PE-D-029)
    - [x] `docs/API.md` (curl and cast walkthrough), `docs/ANNOUNCEMENT.md` (placeholders marked `[[PLACEHOLDER: ...]]`)
-   - [~] ENS phase 1: `pnpm ens:setup` dry run passes (D-010). Execute waits for about 8 Sepolia USDC on the ENS owner.
-   - [ ] ENS phase 2 (owned subnames, `authorizeTextRoles` grant to the scorer), then the dashboard
+   - [x] ENS phase 1 executed on Sepolia 2026-12-04 10:40 UTC (D-010; links in "ENS on Sepolia" below). The hosted endpoints (`agent-endpoint[web]`) are added by rerunning `pnpm ens:setup --execute` once hosting is up.
+   - [ ] ENS phase 2 (owned subnames, `authorizeTextRoles` grant to the scorer): interfaces being read from the r2 deployment
+   - [ ] Hosted agents (developer signups, `docs/HOSTING.md`), then `testnet:register --execute` (cards with endpoints) and `testnet:demo --execute --hosted`
+   - [ ] Sybil on testnet (20 reviewer wallets, live ERC-8004 registry, Shady)
+   - [ ] Dashboard (Hedera testnet mode), Vercel once the developer has an account
    - [ ] Gemini brain, Tachi
 
 ## Gas (cold, D-003)
@@ -53,6 +56,32 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 |---|---|---|---|
 | Hedera testnet | RecourseEscrowHedera (100 bps, fee to deployer) | `0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361` (0.0.11725278) | [deploy](https://hashscan.io/testnet/transaction/0x1584f4f877cd31b940e5e6d81f533f3a558942663c6748fba7aa67c43490faa4), [USDC association](https://hashscan.io/testnet/transaction/0xe4a6c7c0496e8526eeff66e0a6e81d57b2c4e82f3577afe82e22d12479e6b9e9), [contract](https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361) |
 | Hedera testnet | Probe throwaways (not used) | `0x99f3cecf41f4ebad2fb354a37ccf1fec5439604f`, `0xe4fc23e69906b9ba3040381141163422edc23895` | [deploy](https://hashscan.io/testnet/transaction/0x46b8230f3bac3159247161d7c9c2cd0f9f153f18fc362ecad3d42363aca9af9e), [association](https://hashscan.io/testnet/transaction/0x7a3c116122c7065d91368066859cceef22256434f4e490dd2dd74f2a4f4cefeb) |
+
+## Explicit USDC associations (Hedera testnet, D-014; each account called the token's HRC-719 `associate()` itself, about 1.3 HBAR each)
+
+| Account | Tx |
+|---|---|
+| Deployer 0.0.11725088 (also the fee recipient) | [associate](https://hashscan.io/testnet/transaction/0x859ac5bc5ded073e60568c3807b61b9dd642811142bbe504e62e532ea083ebda) (mirror node: `automatic_association: false`, balance 0) |
+| Buyer | [associate](https://hashscan.io/testnet/transaction/0x098711a2ab28e2fb9bdee2c98112f3d6ad76ef93ef3ec837e72a1fd0a4e3b45d) |
+| Diligence | [associate](https://hashscan.io/testnet/transaction/0x51a93f9b8f10900a976e4cfe08559e19f2d9abe28f998bcc4409cab19790c192) |
+| Prober | [associate](https://hashscan.io/testnet/transaction/0x728ec93ae5543be40edd043f356dc690c60230b5e9069d7de8fca9b878ecc8b1) |
+| Shady | [associate](https://hashscan.io/testnet/transaction/0xf7c95c54fc856ee1d857f2453c9cdd52f51a1ca40805ac0080ebd2f4b7dea614) |
+| Judge | [associate](https://hashscan.io/testnet/transaction/0xf385a45e3bda07c244e58d1e50f04bbb50997d4c405e78b9f92ca826777b7ebd) |
+
+## ENS on Sepolia (ENSv2 r2 deployment, D-010)
+
+Resolve through **UniversalResolverV2** `0x2f8a180604c42457cb56c7c4f708748ff1f91df1`. The canonical `0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe` proxy on Sepolia still answers `ResolverNotFound` for ENSv2 names, and `cast resolve-name` reads the ENSv1 registry, so neither sees them.
+
+| Step | Links |
+|---|---|
+| PermissionedResolver proxy `0x5866b0C2C64bf441d2074B784Cfc2B2EEDA20b48` | [deploy](https://sepolia.etherscan.io/tx/0x9dbd63af6873e697ab6eb87fbca25ba7e16ef346800034ac1b093730bd1bc212) |
+| `recourse-agents.eth`, 1 year, 7.994534 USDC | [approve](https://sepolia.etherscan.io/tx/0xf929f3cfac1d52c765d79d19fc2cd13d6a2245f21965a1fbe6d0a6b049001f0e), [commit](https://sepolia.etherscan.io/tx/0x8c4cb963a86e71dffd404eb222cd5f68522725be00273c448f7fd5e216466f20), [register](https://sepolia.etherscan.io/tx/0x2859f8ea8f0689bb93ce376ad47bab55ef2b7146035375b6e6d1edd974af7374) |
+| `diligence.recourse-agents.eth` records (ERC-8004 238) | [multicall](https://sepolia.etherscan.io/tx/0x76c8072114dca82dcfce56fa490f9db45d916f305266ac3302bee239fa4d910a) |
+| `prober.recourse-agents.eth` records (239) | [multicall](https://sepolia.etherscan.io/tx/0x730506839a4b880bd65c11699a425b2a67ebd6078a9226573da83c5a748fe330) |
+| `shady.recourse-agents.eth` records (240, demo adversary) | [multicall](https://sepolia.etherscan.io/tx/0xfae39b96275e0d04f9582de8782f54790e94f9fea28c99285bdb97aa5d802195) |
+| `judge.recourse-agents.eth` records (241) | [multicall](https://sepolia.etherscan.io/tx/0x73191dab0b0eedd58e20584572afa5632f85d39ea659a0a498244e5254f2a3f1) |
+
+Checked through UniversalResolverV2 after the run: `diligence.recourse-agents.eth` addr is `0x511F...F47B` via our resolver; Shady's `agent-context` JSON (with `demoAdversary: true`) and `agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][240]` = "1" read back.
 
 ## Accounts (addresses only; keys in `.env`)
 
@@ -86,7 +115,9 @@ Each agent registered itself, so its `agentWallet` metadata is its own address (
 |---|---|---|
 | R1 | Commits exist only in WSL until pushed | Credentials are set up (developer, 2026-12-04); the developer pushes (Claude never runs `git push`, per the developer's global rule) |
 | R2 | Rebuild time: everything is redone with 6 days left | Public testnet proof first; cut order from brief section 6 |
-| R3 | Deployer has HBAR but no USDC, so no real happy path or refund yet | Developer checks the Circle faucet request (network Hedera testnet, address 0x0c43...1B98 or 0.0.11725088) |
+| R3 | Deployer has HBAR but no USDC, so no real happy path or refund yet | Cause found (D-014): the faucet needs an explicit association, done 10:43 UTC; the developer re-requests (network Hedera testnet, 0x0c43...1B98) once the 2-hour limit allows |
+| R4 | Nonce gap: if a send fails after viem's nonce manager handed out a nonce, later sends from that account in the same process can fail with WRONG_NONCE (not seen since D-013) | Restart the process (the nonce is re-read from the chain on start); hosted: Render **Manual Deploy** > **Restart service**. No code unless it actually occurs (architect, 2026-12-04) |
+| R5 | HBAR budget: associations cost about 1.3 HBAR each, so agent balances run low (Diligence 0.84 HBAR after its association) | Next `testnet:bootstrap --execute` tops agents below 2 HBAR up to +5; deployer stays above 10 HBAR (architect); more HBAR from the developer's faucet if needed |
 
 ## Open questions for the architect
 
@@ -129,8 +160,15 @@ Each agent registered itself, so its `agentWallet` metadata is its own address (
 - Final forge run: the invariant suite's per-run coverage guard (`afterInvariant`: 5 or more jobs imply one settled) failed once on a random create-only run, and Foundry then replayed the shrunk sequence (five `create` calls) on every run. Not a contract bug. Replaced by `test_handlerCanSettleEveryWay`, which drives release, claimRefund, claimPayment and reject through the handler and requires each to settle; the invariant campaign runs in full again (forge 65/65).
 - Pushes: the developer pushed up to af7c75a at 08:29:59 UTC (origin/main reflog).
 
+### 2026-12-04, session 4 (from ~10:25 UTC)
+- Hosting prep: `testnet:demo --hosted` runs the demo story against the hosted agents (https checks on, no Q20; the deployer is the second scammed buyer because the hosted service owns the Diligence key); `testnet:register` now updates each ERC-8004 card (setAgentURI) when its endpoint changes; `testnet:world-json [--demo-token]` writes the JSON for `RECOURSE_WORLD_JSON`. The service started with only Render's variables (no `.env`): `/health` ok, Diligence's preview scored Shady 32.5 on the demo token. `docs/HOSTING.md` rewritten for this flow.
+- Hashio caps an address-filtered `eth_getLogs` by time, not 1000 blocks: 200k blocks pass, 300k are refused. The scorer now reads 100k blocks per call, so a week-long scan is a few calls (matters for the dashboard on Vercel).
+- ENS phase 1 executed (links above). Records-only subnames resolve through UniversalResolverV2 (the D-010 open risk is closed); ENSIP-25 records were added now that the agents have ERC-8004 ids.
+- Circle USDC (D-014): the faucet only delivers to explicitly associated accounts (found by the developer in the ETHGlobal Hedera channel). Bootstrap now associates every account we hold a key for; `testnet:check` prints each account's association (explicit, automatic, none). All six accounts associated. API.md and ANNOUNCEMENT.md tell outside teams to associate first, with the one-line `cast send`.
+
 ## Timeline notes
 
 - Kickoff: 2026-12-03 17:00 UTC. First commit of this repository: 2026-12-04 (session 1). No code predates kickoff (D-001).
 - First push of the rebuild: 2026-12-04 07:42:34 UTC by the developer (git reflog of origin/main), up to ad9fdde (26 commits, the oldest dated 2026-12-04, all after kickoff). Later pushes are done by the developer; add each time here.
 - Second push: 2026-12-04 08:29:59 UTC, up to af7c75a (session 2).
+- Third push: 2026-12-04 10:22:54 UTC, up to 6e6f3be (session 3 and its handoff report).
