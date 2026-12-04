@@ -5,14 +5,14 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 ## Snapshot
 
 - Repository started 2026-12-04 (clean-room rebuild, D-001). All code written after kickoff (Dec 3, 17:00 UTC).
-- Steps 1 and 2 done. Steps 4 and 5 done locally (demo:local and sybil:local pass); their testnet halves wait, like step 3, for the deployer to be funded (mirror node: account not found at 07:18 UTC). Next: step 6, ENS phase 1.
-- Test status: forge 64/64 (incl. invariants and the gas gate) | vitest 85/85 (shared 7, scorer 10, x402-escrow 36, hedera 9, agents 15) | demo:local and sybil:local pass | lint and typecheck clean.
+- Steps 1 and 2 done. Steps 4 and 5 done locally (demo:local and sybil:local pass). Step 3 half done on Hedera testnet: probe passed, escrow deployed and associated, agents funded with HBAR (D-007). The real happy path, refund and testnet demo wait for USDC: the deployer holds 70 HBAR but the mirror node shows no USDC transfer to it at 08:02 UTC. Next: hosting at $0 (Q19 answer), the outside-buyer example, API and announcement docs, then ENS.
+- Test status: forge 64/64 (incl. invariants and the gas gate) | vitest 77/77 (shared 7, scorer 10, x402-escrow 36, hedera 9, agents 15) | demo:local and sybil:local pass | lint and typecheck clean.
 
 ## Build order (architect, 2026-12-04)
 
 1. [x] Scaffold: pnpm monorepo per brief 3.1, shared config with zod env, CI (lint, typecheck, tests, gitleaks), pre-commit secret scan (D-002)
 2. [x] Contracts: RecourseEscrow + RecourseEscrowHedera (owner-only associate), TestUSD, unit/fuzz/invariant tests, gas under 600k per path (D-003)
-3. [ ] Hedera testnet (if the deployer is funded): HTS association probe, deploy at 100 bps, association asserts, one real happy path and one real refund from a script, HashScan links. BLOCKED: deployer `0x0c43180872F59b904cd78510d40Da114909a1B98` not funded. Scripts ready and dry-run tested: `pnpm testnet:check`, then `pnpm testnet:probe --execute`, `pnpm testnet:bootstrap --execute`, `pnpm testnet:first-proof --execute`. Funding needed: at least 60 HBAR and 3 USDC on the deployer.
+3. [~] Hedera testnet: probe done (D-007), escrow deployed at 100 bps and associated, receivability asserted, agents funded with 5 HBAR each. BLOCKED on USDC: the deployer (0.0.11725088) has no USDC on the mirror node. Once it lands: `pnpm testnet:check` (prints the faucet sender), `pnpm testnet:bootstrap --execute` (USDC grants), `pnpm testnet:first-proof --execute`, `pnpm testnet:demo --execute`.
 4. [~] x402-escrow (server, client, firewall, purchase intents, claim signature, receivability checks), agents (judge with SSRF protection, prober, shady, diligence, rule-based buyer), demo:local, testnet:demo. Done except the real `pnpm testnet:demo --execute` (BLOCKED on funding; dry run tested). D-004, D-006
 5. [x] Scorer (asymmetric evidence, confidence, buyer standing, minimum amount, mainnet-priced cost to fake, demo-agent exemptions, faucet ignore list), sybil:local (D-005). Faucet sender for `SCORER_IGNORE_FUNDERS` is a TODO until the deployer has been funded from the faucet.
 6. [ ] ENS phase 1 then 2, dashboard, hosting config, ANNOUNCEMENT.md, Gemini brain, Tachi
@@ -32,18 +32,19 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 
 | Chain | Contract | Address | Proof |
 |---|---|---|---|
-| Hedera testnet | RecourseEscrowHedera | not deployed | |
+| Hedera testnet | RecourseEscrowHedera (100 bps, fee to deployer) | `0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361` (0.0.11725278) | [deploy](https://hashscan.io/testnet/transaction/0x1584f4f877cd31b940e5e6d81f533f3a558942663c6748fba7aa67c43490faa4), [USDC association](https://hashscan.io/testnet/transaction/0xe4a6c7c0496e8526eeff66e0a6e81d57b2c4e82f3577afe82e22d12479e6b9e9), [contract](https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361) |
+| Hedera testnet | Probe throwaways (not used) | `0x99f3cecf41f4ebad2fb354a37ccf1fec5439604f`, `0xe4fc23e69906b9ba3040381141163422edc23895` | [deploy](https://hashscan.io/testnet/transaction/0x46b8230f3bac3159247161d7c9c2cd0f9f153f18fc362ecad3d42363aca9af9e), [association](https://hashscan.io/testnet/transaction/0x7a3c116122c7065d91368066859cceef22256434f4e490dd2dd74f2a4f4cefeb) |
 
 ## Accounts (addresses only; keys in `.env`)
 
 | Role | Address |
 |---|---|
-| Deployer / Hedera operator / fee recipient | `0x0c43180872F59b904cd78510d40Da114909a1B98` |
-| Buyer | `0x166687B59D2568E97C281411Fe60B50E1400f208` |
-| Diligence | `0x511Fde877b4A133b976F9AF9cB5cF2c9960dF47B` |
-| Prober | `0x462744dBEd3133D1fB50e2A78F1f9a97b0Dfb0B8` |
-| Shady (demo adversary) | `0x064A6E7cff1bcEB95297676Ac86211727c17B1B2` |
-| Judge (verifier) | `0xcD5fDf992322794586DeFcEC0f3E829647F7cC66` |
+| Deployer / Hedera operator / fee recipient | `0x0c43180872F59b904cd78510d40Da114909a1B98` (0.0.11725088) |
+| Buyer | `0x166687B59D2568E97C281411Fe60B50E1400f208` (0.0.11725283, [funded](https://hashscan.io/testnet/transaction/0xfa1aaceeb7d9bcf8d7b5583615f5e5d4f0d1fd914f47e24894ef1711dbd71cc3)) |
+| Diligence | `0x511Fde877b4A133b976F9AF9cB5cF2c9960dF47B` (0.0.11725285, [funded](https://hashscan.io/testnet/transaction/0x54042a18ec55049b3f3cb32461ec2d09306b03b5c03d709ef03b40bf7f94d5cb)) |
+| Prober | `0x462744dBEd3133D1fB50e2A78F1f9a97b0Dfb0B8` (0.0.11725287, [funded](https://hashscan.io/testnet/transaction/0x63c9eb57e7f044924b34cb62bea1db95378cbc613beb3cccccf9404356ccdf40)) |
+| Shady (demo adversary) | `0x064A6E7cff1bcEB95297676Ac86211727c17B1B2` (0.0.11725291, [funded](https://hashscan.io/testnet/transaction/0xd5819d0033b5b63dc913443f61e1d8e5ef1d43ea03fadaa6c3e51811c5fecf52)) |
+| Judge (verifier) | `0xcD5fDf992322794586DeFcEC0f3E829647F7cC66` (0.0.11725293, [funded](https://hashscan.io/testnet/transaction/0x61046abc7a62d3ccc4e15621faed8c58c636fb9983a77295df004838d70fb3bc)) |
 | ENS owner (Sepolia) | `0x5baE37C0B996e96a3a58039DA1dAab87eF34481e` |
 | Tachi | `0x2ba88F23b5cB1723c1164DDC830eF5C287947b20` |
 | Scorer (ENS records) | not generated yet |
@@ -52,9 +53,9 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 
 | Id | Risk | Mitigation |
 |---|---|---|
-| R1 | WSL git has no GitHub credentials, so pushes fail and commits exist only in WSL | Developer sets up credentials in WSL (`gh auth login` or a credential helper) |
+| R1 | Commits exist only in WSL until pushed | Credentials are set up (developer, 2026-12-04); the developer pushes (Claude never runs `git push`, per the developer's global rule) |
 | R2 | Rebuild time: everything is redone with 6 days left | Public testnet proof first; cut order from brief section 6 |
-| R3 | Deployer not funded, so no public proof yet | Faucet funding is the developer's first morning task |
+| R3 | Deployer has HBAR but no USDC, so no real happy path or refund yet | Developer checks the Circle faucet request (network Hedera testnet, address 0x0c43...1B98 or 0.0.11725088) |
 
 ## Open questions for the architect
 
@@ -73,3 +74,10 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 - Step 5: scorer (D-005) and `sybil:local`. Found and fixed: viem caches the chain head for 4 s, so the indexer could miss fresh receipts.
 - Fixed two type errors that an earlier piped typecheck had hidden (the check now runs through a script that keeps real exit codes).
 - `testnet:demo` and the mirror funder lookup written; dry run only. Deployer still NOT FOUND at 07:18 UTC.
+
+### 2026-12-04, session 2 (from ~07:50 UTC)
+- Deployer funded with 70 HBAR (0.0.11725088). Circle USDC not visible on the mirror node (no token transfer, no token relationship).
+- `testnet:probe --execute`: fresh contracts now auto-associate (max_automatic_token_associations -1), so the old assertion failed; the probe now proves explicit association leaves a USDC relationship. PROBE OK (D-007).
+- `testnet:bootstrap --execute`: escrow deployed at 100 bps and associated explicitly; escrow and fee recipient assert as receivable; five agent accounts created with 5 HBAR each; world config written. USDC grants skipped (deployer has none).
+- Script fixes: HTS `balanceOf` reverts for missing accounts (read as 0); bootstrap skips unaffordable grants. An `EXIT=0` after a failed probe was my WSL invocation (`wsl.exe` without `-e` expanded `$?` in an outer shell), not the scripts.
+- Push: not run by Claude (developer's global rule); the developer pushes.
