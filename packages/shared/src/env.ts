@@ -41,6 +41,7 @@ export const envSchema = z.object({
   HEDERA_OPERATOR_ID: hederaEntityId.optional(),
   HEDERA_OPERATOR_KEY: privateKey.optional(),
   HCS_TOPIC_ID: hederaEntityId.optional(),
+  HCS_DECISIONS_TOPIC_ID: hederaEntityId.optional(),
   HEDERA_ESCROW_ADDRESS: address.optional(),
   /** Block the escrow was deployed in: where indexers start. */
   HEDERA_ESCROW_FROM_BLOCK: z.coerce.number().int().nonnegative().optional(),

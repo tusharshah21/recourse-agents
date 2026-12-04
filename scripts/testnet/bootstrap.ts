@@ -142,6 +142,7 @@ async function main() {
       trustedEvaluators: [t.account("JUDGE").address],
       ignoreFunders: t.env.SCORER_IGNORE_FUNDERS,
       hcsTopic: t.env.HCS_TOPIC_ID ?? null,
+      hcsDecisionsTopic: t.env.HCS_DECISIONS_TOPIC_ID ?? null,
       writtenAt: new Date().toISOString(),
     };
     mkdirSync(join(ROOT, ".recourse"), { recursive: true });

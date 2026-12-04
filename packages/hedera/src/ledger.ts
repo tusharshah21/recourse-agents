@@ -10,7 +10,22 @@ export type LedgerEntry =
   | { v: 1; kind: "receipt"; jobId: Hex; buyer: Address; seller: Address; token: Address; amount: string; fee: string; outcome: string; tx: Hex }
   | { v: 1; kind: "pnl"; agent: Address; jobId: Hex; line: "revenue" | "cost"; counterparty: Address; amount: string; sameOperator: boolean; tx: Hex };
 
-export const ledgerKey = (e: LedgerEntry) => `${e.kind}:${e.jobId}`;
+/**
+ * A buyer's firewall refusing a seller before any money moves (it leaves no escrow event), recorded on the decisions
+ * topic by the demo operator. `block` is the Hedera block when the decision was made, so readers can order it among
+ * escrow events.
+ */
+export interface RefusalRecord {
+  v: 1;
+  kind: "refusal";
+  buyer: Address;
+  seller: Address;
+  refusedBy: string[];
+  detail: string;
+  block: number;
+}
+
+export const ledgerKey =(e: LedgerEntry) => `${e.kind}:${e.jobId}`;
 
 export function ledgerEntries(jobs: JobView[], o: { token: Address; diligence: Address | null; demoAgents: Address[] }): LedgerEntry[] {
   const token = getAddress(o.token);

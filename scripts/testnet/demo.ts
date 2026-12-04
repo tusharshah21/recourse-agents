@@ -6,6 +6,8 @@
 // the Diligence key then (one sender per account on Hedera, D-013), so the second scammed buyer is the deployer.
 import { join } from "node:path";
 import { checkAgent } from "@recourse/agents";
+import type { RefusalRecord } from "@recourse/hedera";
+import { hcsClient, submitMessage } from "@recourse/hedera/hcs";
 import { need } from "@recourse/shared";
 import { readWorld } from "@recourse/shared/world";
 import { BuyerClient, FileIntentStore, MemoryIntentStore, type BuyerConfig, type IntentStore, type PurchaseResult } from "@recourse/x402-escrow";
@@ -97,6 +99,31 @@ async function main() {
     const third = await checkAgent(buyerFor(fresh, new MemoryIntentStore(), "third-buyer"), directory, "shady", "prober");
     const refused = third.status === "refused" && (third.decision?.refusedBy ?? []).includes("min-grounded-score");
     console.log(`\nThird buyer (minimum score ${policy.minGroundedScore} set) -> Shady: ${third.status} (${third.reason ?? ""}): ${refused ? "refused on the grounded score before paying" : "NOT REFUSED"}`);
+    // D-024: a refusal moves no money, so it leaves no escrow event; record the decision on HCS for the ledger and town.
+    const decisions = t.env.HCS_DECISIONS_TOPIC_ID;
+    if (refused && third.decision && decisions) {
+      const record: RefusalRecord = {
+        v: 1,
+        kind: "refusal",
+        buyer: fresh.account.address,
+        seller: byRole("shady").address,
+        refusedBy: third.decision.refusedBy,
+        detail: third.decision.checks
+          .filter((c) => !c.ok)
+          .map((c) => c.detail)
+          .join("; "),
+        block: Number(await t.reader.getBlockNumber()),
+      };
+      const operator = (await t.mirror.account(t.account("DEPLOYER").address))?.account;
+      if (!operator) throw new Error("the deployer has no Hedera account");
+      const client = hcsClient(operator, need(t.env, "DEPLOYER_PRIVATE_KEY"));
+      try {
+        const r = await submitMessage(client, decisions, JSON.stringify(record));
+        console.log(`  decision recorded on HCS topic ${decisions}, message #${r.seq} (tx ${r.tx})`);
+      } finally {
+        client.close();
+      }
+    }
     for (const name of ["diligence", "prober", "shady"]) {
       const s = await scorer.score(byRole(name).address);
       console.log(`${name.padEnd(10)} grounded ${s.grounded.score.toFixed(1)} (${s.grounded.label}), ${s.grounded.countedReceipts} receipts`);

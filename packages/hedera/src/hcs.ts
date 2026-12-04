@@ -17,6 +17,14 @@ export async function createTopic(client: Client, memo: string): Promise<{ topic
   return { topicId: r.topicId.toString(), tx: sent.transactionId.toString() };
 }
 
+/** One message; throws unless the receipt says SUCCESS. */
+export async function submitMessage(client: Client, topicId: string, text: string): Promise<{ seq: string; tx: string }> {
+  const tx = await new TopicMessageSubmitTransaction().setTopicId(topicId).setMessage(text).execute(client);
+  const r = await tx.getReceipt(client);
+  if (r.status !== Status.Success) throw new Error(`HCS submit to ${topicId}: ${r.status.toString()}`);
+  return { seq: r.topicSequenceNumber?.toString() ?? "?", tx: tx.transactionId.toString() };
+}
+
 /** Keys already on the topic, from the mirror node (a message that is not ledger JSON is ignored). */
 export async function ledgerKeysOn(mirror: Mirror, topicId: string): Promise<Set<string>> {
   const keys = new Set<string>();
@@ -40,11 +48,9 @@ export async function syncLedger(client: Client, mirror: Mirror, topicId: string
   for (const e of entries) {
     const key = ledgerKey(e);
     if (have.has(key) || sent.has(key)) continue;
-    const tx = await new TopicMessageSubmitTransaction().setTopicId(topicId).setMessage(JSON.stringify(e)).execute(client);
-    const r = await tx.getReceipt(client);
-    if (r.status !== Status.Success) throw new Error(`HCS submit ${key}: ${r.status.toString()}`);
+    const r = await submitMessage(client, topicId, JSON.stringify(e));
     sent.add(key);
-    submitted.push({ key, seq: r.topicSequenceNumber?.toString() ?? "?", tx: tx.transactionId.toString() });
+    submitted.push({ key, ...r });
   }
   return { already: have.size, submitted };
 }

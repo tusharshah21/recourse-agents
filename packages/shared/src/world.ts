@@ -35,6 +35,8 @@ export const worldConfig = z.object({
   trustedEvaluators: z.array(address),
   ignoreFunders: z.array(address),
   hcsTopic: z.string().nullable(),
+  /** Buyer decisions that leave no escrow event (firewall refusals), recorded by the demo operator (D-024). */
+  hcsDecisionsTopic: z.string().nullable().default(null),
   writtenAt: z.string(),
 });
 export type WorldConfig = z.infer<typeof worldConfig>;
