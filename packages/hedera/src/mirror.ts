@@ -1,6 +1,6 @@
 import type { Receivability, ReceivabilityCheck } from "@recourse/x402-escrow";
-import type { Address } from "viem";
-import { entityIdOf } from "./ids";
+import { getAddress, type Address } from "viem";
+import { entityIdOf, evmOfEntityId } from "./ids";
 
 interface MirrorAccount {
   account: string;
@@ -56,19 +56,40 @@ export class Mirror {
     return acc ? BigInt(acc.balance.balance) : null;
   }
 
-  /** First account that sent this token to `accountId`, from the oldest transfers (funding-link heuristic, PE-D-018). */
-  async firstTokenSender(accountId: string, tokenId: string): Promise<string | null> {
+  /**
+   * First account that sent this token to `accountId`, from its oldest 100 transactions of any type (a faucet's
+   * CRYPTOTRANSFER and an EVM `transfer()` both list token_transfers). Senders in `exclude` (escrow payouts) are not
+   * funding and are skipped (funding-link heuristic, PE-D-018).
+   */
+  async firstTokenSender(accountId: string, tokenId: string, exclude: string[] = []): Promise<string | null> {
     const page = await this.get<{
       transactions: { token_transfers?: { token_id: string; account: string; amount: number }[] }[];
-    }>(`/transactions?account.id=${accountId}&transactiontype=CRYPTOTRANSFER&order=asc&limit=25`);
+    }>(`/transactions?account.id=${accountId}&order=asc&limit=100`);
     for (const tx of page?.transactions ?? []) {
       const moves = (tx.token_transfers ?? []).filter((t) => t.token_id === tokenId);
-      if (moves.some((t) => t.account === accountId && t.amount > 0)) {
-        return moves.find((t) => t.amount < 0)?.account ?? null;
-      }
+      if (!moves.some((t) => t.account === accountId && t.amount > 0)) continue;
+      const from = moves.find((t) => t.amount < 0)?.account;
+      if (from && !exclude.includes(from)) return from;
     }
     return null;
   }
+}
+
+/** First funders as EVM addresses, for the scorer's funding-link check on Hedera. */
+export function mirrorFunders(mirror: Mirror, token: Address, escrow: Address) {
+  return async (addresses: Address[]): Promise<Map<Address, Address | null>> => {
+    const tokenId = entityIdOf(token);
+    if (!tokenId) throw new Error(`${token} is not an HTS token address`);
+    const escrowId = (await mirror.account(escrow))?.account;
+    const out = new Map<Address, Address | null>();
+    for (const a of addresses) {
+      const acc = await mirror.account(a);
+      const from = acc ? await mirror.firstTokenSender(acc.account, tokenId, escrowId ? [escrowId] : []) : null;
+      const sender = from ? await mirror.account(from) : null;
+      out.set(a, from ? getAddress(sender?.evm_address ?? evmOfEntityId(from)) : null);
+    }
+    return out;
+  };
 }
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Address } from "viem";
-import { entityIdOf, evmOfEntityId, Mirror, mirrorReceivability } from "../src";
+import { entityIdOf, evmOfEntityId, Mirror, mirrorFunders, mirrorReceivability } from "../src";
 
 const USDC: Address = "0x0000000000000000000000000000000000068cDa";
 const ALICE: Address = "0x166687B59D2568E97C281411Fe60B50E1400f208";
@@ -73,5 +73,29 @@ describe("mirrorReceivability", () => {
 
   it("refuses a token that is not an HTS address", async () => {
     expect((await mirrorReceivability(fakeMirror({}))(ALICE, ALICE)).ok).toBe(false);
+  });
+});
+
+describe("mirrorFunders", () => {
+  const ESCROW: Address = "0x00000000000000000000000000000000000c3500"; // 0.0.800000
+  const FAUCET_EVM = "0x1111111111111111111111111111111111111111";
+  const move = (account: string, amount: number) => ({ token_id: "0.0.429274", account, amount });
+
+  it("skips escrow payouts, reads EVM transfers too, and returns the sender's EVM address", async () => {
+    const m = fakeMirror({
+      [`/accounts/${ALICE}`]: { account: "0.0.5005", max_automatic_token_associations: -1 },
+      [`/accounts/${ESCROW}`]: { account: "0.0.800000", max_automatic_token_associations: 0 },
+      "/accounts/0.0.7001": { account: "0.0.7001", max_automatic_token_associations: -1, evm_address: FAUCET_EVM },
+      "/transactions?account.id=0.0.5005&order=asc&limit=100": {
+        transactions: [
+          { token_transfers: [] }, // HBAR only
+          { token_transfers: [move("0.0.800000", -5), move("0.0.5005", 5)] }, // an escrow payout is not funding
+          { token_transfers: [move("0.0.7001", -9), move("0.0.5005", 9)] },
+        ],
+      },
+    });
+    const funders = await mirrorFunders(m, USDC, ESCROW)([ALICE, "0x2222222222222222222222222222222222222222"]);
+    expect(funders.get(ALICE)).toBe(FAUCET_EVM);
+    expect(funders.get("0x2222222222222222222222222222222222222222")).toBeNull();
   });
 });
