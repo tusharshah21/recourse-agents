@@ -17,7 +17,8 @@
     "testnet:probe": "tsx --env-file-if-exists=.env scripts/testnet/probe.ts",
     "testnet:bootstrap": "tsx --env-file-if-exists=.env scripts/testnet/bootstrap.ts",
     "testnet:first-proof": "tsx --env-file-if-exists=.env scripts/testnet/first-proof.ts",
-    "demo:local": "tsx scripts/demo/local.ts"
+    "demo:local": "tsx scripts/demo/local.ts",
+    "sybil:local": "tsx scripts/demo/sybil.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

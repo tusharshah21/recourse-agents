@@ -128,7 +128,7 @@ export async function startLocalWorld(opts: { feeBps?: number } = {}): Promise<L
     return getAddress(receipt.contractAddress);
   }
 
-  const deployBlock = await reader.getBlockNumber();
+  const deployBlock = await reader.getBlockNumber({ cacheTime: 0 });
   const me = accounts.deployer.address;
   const token = await deploy("TestUSD", testUsdAbi, [me]);
   const escrow = await deploy("RecourseEscrow", recourseEscrowAbi, [me, opts.feeBps ?? 100, me]);

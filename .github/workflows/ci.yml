@@ -33,6 +33,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm demo:local
+      - run: pnpm sybil:local
 
   contracts:
     runs-on: ubuntu-latest

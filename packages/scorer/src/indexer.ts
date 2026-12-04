@@ -34,7 +34,7 @@ async function chunked<T>(from: bigint, to: bigint, chunk: bigint | undefined, g
 
 export async function readChain(src: ChainSource): Promise<ChainData> {
   const { reader } = src;
-  const head = await reader.getBlockNumber();
+  const head = await reader.getBlockNumber({ cacheTime: 0 }); // viem caches the head for 4 s by default
   const range = <T>(get: (a: bigint, b: bigint) => Promise<T[]>) => chunked(src.fromBlock, head, src.logChunk, get);
 
   const [created, receipts, feedback] = await Promise.all([
@@ -81,7 +81,7 @@ export async function readChain(src: ChainSource): Promise<ChainData> {
 /** First funders from Transfer logs (local chains; on Hedera the faucet's CRYPTOTRANSFERs are not EVM logs). */
 export function logFunders(src: ChainSource, fromBlock = 0n): FunderLookup {
   return async (addresses) => {
-    const head = await src.reader.getBlockNumber();
+    const head = await src.reader.getBlockNumber({ cacheTime: 0 }); // viem caches the head for 4 s by default
     const logs = await chunked(fromBlock, head, src.logChunk, (a, b) =>
       src.reader.getContractEvents({ address: src.token, abi: erc20Abi, eventName: "Transfer", fromBlock: a, toBlock: b }),
     );
