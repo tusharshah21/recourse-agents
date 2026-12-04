@@ -32,6 +32,9 @@ importers:
 
   agents:
     dependencies:
+      '@recourse/scorer':
+        specifier: workspace:*
+        version: link:../packages/scorer
       '@recourse/shared':
         specifier: workspace:*
         version: link:../packages/shared
@@ -103,12 +106,21 @@ importers:
 
   scripts:
     dependencies:
+      '@recourse/agents':
+        specifier: workspace:*
+        version: link:../agents
       '@recourse/hedera':
         specifier: workspace:*
         version: link:../packages/hedera
+      '@recourse/scorer':
+        specifier: workspace:*
+        version: link:../packages/scorer
       '@recourse/shared':
         specifier: workspace:*
         version: link:../packages/shared
+      '@recourse/testkit':
+        specifier: workspace:*
+        version: link:../packages/testkit
       '@recourse/x402-escrow':
         specifier: workspace:*
         version: link:../packages/x402-escrow

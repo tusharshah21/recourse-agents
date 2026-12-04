@@ -32,6 +32,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm demo:local
 
   contracts:
     runs-on: ubuntu-latest

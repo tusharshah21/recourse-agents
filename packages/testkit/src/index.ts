@@ -26,6 +26,7 @@ import {
   type TestClient,
   type Transport,
   type WalletClient,
+  nonceManager,
 } from "viem";
 import { mnemonicToAccount } from "viem/accounts";
 
@@ -114,7 +115,7 @@ export async function startLocalWorld(opts: { feeBps?: number } = {}): Promise<L
   const reader = createPublicClient({ chain, transport });
   const test = createTestClient({ chain, transport, mode: "anvil" });
   const accounts = {} as Record<Role, LocalAccount>;
-  ROLES.forEach((role, i) => (accounts[role] = mnemonicToAccount(ANVIL_MNEMONIC, { addressIndex: i })));
+  ROLES.forEach((role, i) => (accounts[role] = mnemonicToAccount(ANVIL_MNEMONIC, { addressIndex: i, nonceManager })));
   const wallet = (who: Role | LocalAccount): Wallet =>
     createWalletClient({ chain, transport, account: typeof who === "string" ? accounts[who] : who });
   const deployer = wallet("deployer");
@@ -152,7 +153,7 @@ export async function startLocalWorld(opts: { feeBps?: number } = {}): Promise<L
     identity,
     reputation,
     deployBlock,
-    extraAccount: (index) => mnemonicToAccount(ANVIL_MNEMONIC, { addressIndex: ROLES.length + index }),
+    extraAccount: (index) => mnemonicToAccount(ANVIL_MNEMONIC, { addressIndex: ROLES.length + index, nonceManager }),
     async fund(to, amount) {
       await send(await deployer.writeContract({ address: token, abi: testUsdAbi, functionName: "transfer", args: [to, amount] }));
     },

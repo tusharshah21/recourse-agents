@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { hashscan, Mirror, mirrorReceivability } from "@recourse/hedera";
 import { hederaChain, loadEnv, need, type Env } from "@recourse/shared";
 import { repoRoot } from "@recourse/shared/artifacts";
-import { createPublicClient, createWalletClient, erc20Abi, formatUnits, http, type Address, type Hex } from "viem";
+import { createPublicClient, createWalletClient, erc20Abi, formatUnits, http, nonceManager, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
 export const EXECUTE = process.argv.includes("--execute");
@@ -20,7 +20,7 @@ export function testnet() {
   const transport = http(env.HEDERA_RPC_URL, { timeout: 60_000 });
   const reader = createPublicClient({ chain, transport });
   const key = (role: RoleKey): Hex => need(env, `${role}_PRIVATE_KEY`);
-  const account = (role: RoleKey) => privateKeyToAccount(key(role));
+  const account = (role: RoleKey) => privateKeyToAccount(key(role), { nonceManager });
   const wallet = (role: RoleKey) => createWalletClient({ chain, transport, account: account(role) });
   const mirror = new Mirror(env.HEDERA_MIRROR_URL);
   const usdc = env.HEDERA_STABLECOIN_ADDRESS;

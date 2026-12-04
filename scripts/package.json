@@ -10,6 +10,9 @@
     "@recourse/shared": "workspace:*",
     "viem": "~2.58.0",
     "@recourse/hedera": "workspace:*",
-    "@recourse/x402-escrow": "workspace:*"
+    "@recourse/x402-escrow": "workspace:*",
+    "@recourse/agents": "workspace:*",
+    "@recourse/scorer": "workspace:*",
+    "@recourse/testkit": "workspace:*"
   }
 }

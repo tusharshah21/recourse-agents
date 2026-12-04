@@ -14,7 +14,8 @@
     "@recourse/shared": "workspace:*",
     "@recourse/x402-escrow": "workspace:*",
     "viem": "~2.58.0",
-    "zod": "^4.1.0"
+    "zod": "^4.1.0",
+    "@recourse/scorer": "workspace:*"
   },
   "devDependencies": {
     "@recourse/testkit": "workspace:*"
