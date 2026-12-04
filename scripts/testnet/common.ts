@@ -2,7 +2,7 @@
 // These scripts never import @recourse/testkit (anvil only).
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { hashscan, Mirror, mirrorReceivability } from "@recourse/hedera";
+import { hashscan, Mirror, mirrorReceivability, serialSends } from "@recourse/hedera";
 import { hederaChain, loadEnv, need, type Env } from "@recourse/shared";
 import { repoRoot } from "@recourse/shared/artifacts";
 import { createPublicClient, createWalletClient, erc20Abi, formatUnits, http, nonceManager, type Address, type Hex } from "viem";
@@ -24,7 +24,8 @@ export function testnet() {
   const reader = createPublicClient({ chain, transport });
   const key = (role: RoleKey): Hex => need(env, `${role}_PRIVATE_KEY`);
   const account = (role: RoleKey) => privateKeyToAccount(key(role), { nonceManager });
-  const wallet = (role: RoleKey) => createWalletClient({ chain, transport, account: account(role) });
+  // Hedera has no mempool: one transaction per account at a time (D-013).
+  const wallet = (role: RoleKey) => serialSends(createWalletClient({ chain, transport, account: account(role) }));
   const mirror = new Mirror(env.HEDERA_MIRROR_URL);
   const token = DEMO_TOKEN ? need(env, "HEDERA_TESTUSD_ADDRESS") : env.HEDERA_STABLECOIN_ADDRESS;
   return { env, chain, reader, account, wallet, mirror, token, canReceive: mirrorReceivability(mirror) };
