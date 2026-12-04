@@ -1,7 +1,6 @@
 // The Hedera testnet agents service, shared by testnet:demo (agents on this machine, Q20) and agents:serve (hosted).
 import { buyerPolicy, startAgents } from "@recourse/agents";
-import { entityIdOf, mirrorFunders } from "@recourse/hedera";
-import { Scorer, defaultParams, logFunders, type ChainSource } from "@recourse/scorer";
+import { worldScorer } from "@recourse/hedera";
 import { createLogger, StaticDirectory } from "@recourse/shared";
 import type { WorldConfig } from "@recourse/shared/world";
 import type { Upstash } from "@recourse/x402-escrow";
@@ -26,26 +25,7 @@ export function testnetBuyerSide(t: Testnet, world: WorldConfig, o: Pick<Testnet
   const directory = new StaticDirectory(
     world.agents.filter((a) => a.role !== "buyer").map((a) => ({ name: a.name, address: a.address, endpoint: `${base}/${a.name}` })),
   );
-  const src: ChainSource = {
-    reader: t.reader,
-    escrow: world.escrow,
-    token: world.token,
-    identityRegistry: world.identityRegistry,
-    reputationRegistry: world.reputationRegistry,
-    fromBlock: BigInt(world.fromBlock),
-    // Hashio caps an address-filtered eth_getLogs by time (300k blocks, about 8 days, is refused; 200k passes), so
-    // 100k blocks (about 3 days) per call keeps a week-long scan to a few calls.
-    logChunk: 100_000n,
-  };
-  const params = defaultParams(6, {
-    trustedEvaluators: world.trustedEvaluators,
-    ignoreFunders: world.ignoreFunders,
-    demoAgentExemptions: world.agents.filter((a) => a.demoAgent).map((a) => a.address),
-  });
-  // HTS tokens: first funders from the mirror node (faucet transfers are not EVM logs). A plain ERC-20 (the D-012
-  // demo token): its Transfer logs from the escrow's deploy block.
-  const funders = entityIdOf(world.token) ? mirrorFunders(t.mirror, world.token, world.escrow) : logFunders(src, BigInt(world.fromBlock));
-  const scorer = new Scorer(src, params, funders, 5000);
+  const { scorer } = worldScorer(world, t.reader, t.mirror);
   const policy = buyerPolicy({
     mode: "testnet",
     chainId: 296,

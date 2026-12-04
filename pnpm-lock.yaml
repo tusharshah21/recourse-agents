@@ -54,6 +54,12 @@ importers:
 
   packages/hedera:
     dependencies:
+      '@recourse/scorer':
+        specifier: workspace:*
+        version: link:../scorer
+      '@recourse/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@recourse/x402-escrow':
         specifier: workspace:*
         version: link:../x402-escrow

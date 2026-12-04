@@ -11,6 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@recourse/scorer": "workspace:*",
+    "@recourse/shared": "workspace:*",
     "@recourse/x402-escrow": "workspace:*",
     "viem": "~2.58.0"
   }
