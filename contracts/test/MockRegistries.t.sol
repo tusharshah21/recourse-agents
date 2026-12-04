@@ -49,14 +49,16 @@ contract MockRegistriesTest is Test {
         reputation.giveFeedback(id, 100, 0, "", "", "", "", bytes32(0));
     }
 
-    function test_agentWallet_ownerOnly() public {
+    function test_agentWallet_defaultsToRegistrantAndIsOwnerOnly() public {
         vm.prank(agentOwner);
         uint256 id = identity.register("ipfs://a");
+        assertEq(identity.getMetadata(id, "agentWallet"), abi.encodePacked(agentOwner));
+        assertEq(identity.getMetadata(id, "other"), "");
         vm.prank(reviewer);
         vm.expectRevert(MockIdentityRegistry.NotAgentOwner.selector);
         identity.setAgentWallet(id, reviewer);
         vm.prank(agentOwner);
         identity.setAgentWallet(id, reviewer);
-        assertEq(identity.getAgentWallet(id), reviewer);
+        assertEq(identity.getMetadata(id, "agentWallet"), abi.encodePacked(reviewer));
     }
 }

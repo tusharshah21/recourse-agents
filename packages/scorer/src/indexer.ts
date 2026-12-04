@@ -51,10 +51,11 @@ export async function readChain(src: ChainSource): Promise<ChainData> {
 
   const wallets = new Map<bigint, Address | null>();
   for (const id of new Set(feedback.map((l) => l.args.agentId!))) {
+    // ERC-8004 v2.0.0: the agentWallet metadata is the raw 20-byte address (D-011). An unknown id reverts: no wallet.
     const w = await reader
-      .readContract({ address: src.identityRegistry, abi: mockIdentityRegistryAbi, functionName: "getAgentWallet", args: [id] })
+      .readContract({ address: src.identityRegistry, abi: mockIdentityRegistryAbi, functionName: "getMetadata", args: [id, "agentWallet"] })
       .catch(() => null);
-    wallets.set(id, w && w !== "0x0000000000000000000000000000000000000000" ? getAddress(w) : null);
+    wallets.set(id, w && w.length === 42 && w !== "0x0000000000000000000000000000000000000000" ? getAddress(w) : null);
   }
 
   return {

@@ -44,16 +44,13 @@ export async function startDemoWorld() {
     const a = world.accounts;
     for (const [role, amount] of FUNDING) await world.fund(a[role].address, amount);
 
-    // ERC-8004 identities for the sellers (mock registry, local only).
+    // ERC-8004 identities for the sellers (mock registry, local only). Each registers itself, so its agentWallet is
+    // its own address, as on the live registry (D-011).
     const agentIds: Partial<Record<"diligence" | "prober" | "shady", bigint>> = {};
     for (const role of ["diligence", "prober", "shady"] as const) {
-      const w = world.wallet(role);
-      const hash = await w.writeContract({ address: world.identity, abi: mockIdentityRegistryAbi, functionName: "register", args: [`local://${role}`] });
+      const hash = await world.wallet(role).writeContract({ address: world.identity, abi: mockIdentityRegistryAbi, functionName: "register", args: [`local://${role}`] });
       const [ev] = parseEventLogs({ abi: mockIdentityRegistryAbi, eventName: "Registered", logs: (await world.reader.waitForTransactionReceipt({ hash })).logs });
       agentIds[role] = ev!.args.agentId;
-      await world.reader.waitForTransactionReceipt({
-        hash: await w.writeContract({ address: world.identity, abi: mockIdentityRegistryAbi, functionName: "setAgentWallet", args: [ev!.args.agentId, a[role].address] }),
-      });
     }
 
     const port = await freePort();

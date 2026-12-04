@@ -2049,19 +2049,24 @@ export const testUsdAbi = [
 export const mockIdentityRegistryAbi = [
   {
     "type": "function",
-    "name": "getAgentWallet",
+    "name": "getMetadata",
     "inputs": [
       {
         "name": "agentId",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "key",
+        "type": "string",
+        "internalType": "string"
       }
     ],
     "outputs": [
       {
         "name": "",
-        "type": "address",
-        "internalType": "address"
+        "type": "bytes",
+        "internalType": "bytes"
       }
     ],
     "stateMutability": "view"
