@@ -27,6 +27,8 @@ export const worldConfig = z.object({
       endpoint: z.string().nullable(),
       /** Our own agents (PE-D-030): their receipts carry the "demo agents (same operator)" label. */
       demoAgent: z.boolean(),
+      /** ERC-8004 agentId in the world's Identity registry (testnet:register writes it). */
+      erc8004Id: z.number().int().nonnegative().nullable().default(null),
     }),
   ),
   /** Verifiers whose rejections count at full weight (PE-D-027). */

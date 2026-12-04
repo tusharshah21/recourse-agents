@@ -1,0 +1,77 @@
+// pnpm testnet:register [--execute]: register every agent in the official ERC-8004 v2.0.0 Identity registry on
+// Hedera testnet (PE-D-007, D-011). Each agent registers itself from its own key (HBAR only), so the registry sets its
+// agentWallet to its own address; the script checks that and records the agentId in the world config.
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { worldConfig } from "@recourse/shared/world";
+import { parseAbi, parseEventLogs } from "viem";
+import { AGENT_ROLES, assertHedera, banner, EXECUTE, link, ROOT, testnet } from "./common";
+
+const identityAbi = parseAbi([
+  "function register(string agentURI) returns (uint256 agentId)",
+  "function balanceOf(address owner) view returns (uint256)",
+  "function getMetadata(uint256 agentId, string key) view returns (bytes)",
+  "event Registered(uint256 indexed agentId, string agentURI, address indexed owner)",
+]);
+
+const DESCRIPTIONS: Record<string, string> = {
+  buyer: "Recourse demo buyer: hires agents through the Recourse escrow, with a spend firewall.",
+  diligence: "Recourse Diligence: paid trust reports on agents, grounded in escrow receipts.",
+  prober: "Recourse Prober: paid liveness, 402-terms and payee checks for agent endpoints.",
+  shady: "DEMO ADVERSARY: returns junk on purpose to demonstrate verifier rejection and refunds. Do not hire.",
+  judge: "Recourse verifier: neutral escrow evaluator, Level 1 deterministic checks.",
+};
+
+async function main() {
+  const t = testnet();
+  banner("testnet:register");
+  await assertHedera(t);
+  const worldPath = join(ROOT, ".recourse", "world.testnet.json");
+  const world = worldConfig.parse(JSON.parse(readFileSync(worldPath, "utf8")));
+  const registry = { address: world.identityRegistry, abi: identityAbi } as const;
+  const parent = t.env.ENS_PARENT_NAME;
+
+  for (const role of AGENT_ROLES) {
+    const me = t.account(role).address;
+    const agent = world.agents.find((a) => a.address === me);
+    if (!agent) throw new Error(`${role} ${me} is not in the world config`);
+    if (agent.erc8004Id !== null) {
+      console.log(`${agent.name}: already agentId ${agent.erc8004Id}`);
+      continue;
+    }
+    if ((await t.reader.readContract({ ...registry, functionName: "balanceOf", args: [me] })) > 0n) {
+      throw new Error(`${agent.name} ${me} already owns an agent NFT but its id is not recorded: add erc8004Id to the world config by hand`);
+    }
+    const card = {
+      type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+      name: `${agent.name}.${parent}`,
+      description: DESCRIPTIONS[agent.role] ?? agent.role,
+      services: agent.endpoint ? [{ name: "web", endpoint: agent.endpoint }] : [],
+      x402Support: agent.role !== "buyer" && agent.role !== "judge",
+      active: true,
+    };
+    const uri = `data:application/json;base64,${Buffer.from(JSON.stringify(card)).toString("base64")}`;
+    if (!EXECUTE) {
+      console.log(`${agent.name} ${me}: would register (${uri.length} byte agentURI)`);
+      continue;
+    }
+    const w = t.wallet(role);
+    const gas = await t.reader.estimateContractGas({ ...registry, account: w.account, functionName: "register", args: [uri] });
+    const hash = await w.writeContract({ ...registry, functionName: "register", args: [uri], gas: (gas * 12n) / 10n });
+    const r = await t.reader.waitForTransactionReceipt({ hash });
+    if (r.status !== "success") throw new Error(`${agent.name} register reverted: ${link.tx(hash)}`);
+    const [ev] = parseEventLogs({ abi: identityAbi, eventName: "Registered", logs: r.logs });
+    if (!ev) throw new Error(`${agent.name}: no Registered event in ${link.tx(hash)}`);
+    const id = ev.args.agentId;
+    const wallet = await t.reader.readContract({ ...registry, functionName: "getMetadata", args: [id, "agentWallet"] });
+    if (wallet.toLowerCase() !== me.toLowerCase()) throw new Error(`${agent.name}: agentWallet is ${wallet}, expected ${me}`);
+    agent.erc8004Id = Number(id);
+    writeFileSync(worldPath, JSON.stringify(world, null, 2)); // after each one, so a failure keeps what succeeded
+    console.log(`${agent.name}: agentId ${id}, agentWallet ok, ${link.tx(hash)}`);
+  }
+}
+
+main().catch((e: unknown) => {
+  console.error(`\n${(e as Error).message}`);
+  process.exit(1);
+});

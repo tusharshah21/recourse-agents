@@ -16,6 +16,7 @@
     "testnet:check": "tsx --env-file-if-exists=.env scripts/testnet/check.ts",
     "testnet:probe": "tsx --env-file-if-exists=.env scripts/testnet/probe.ts",
     "testnet:bootstrap": "tsx --env-file-if-exists=.env scripts/testnet/bootstrap.ts",
+    "testnet:register": "tsx --env-file-if-exists=.env scripts/testnet/register.ts",
     "testnet:first-proof": "tsx --env-file-if-exists=.env scripts/testnet/first-proof.ts",
     "demo:local": "tsx scripts/demo/local.ts",
     "sybil:local": "tsx scripts/demo/sybil.ts",

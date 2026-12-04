@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { recourseEscrowAbi } from "@recourse/shared";
-import type { WorldConfig } from "@recourse/shared/world";
+import { readWorld, type WorldConfig } from "@recourse/shared/world";
 import { erc20Abi, getAddress } from "viem";
 import { AGENT_ROLES, assertHedera, banner, EXECUTE, hbar, link, ROOT, setEnvLines, testnet, usd, usdcBalance } from "./common";
 import { associateEscrow, deploy, sendHbar, waitReceivable } from "./hts";
@@ -101,6 +101,8 @@ async function main() {
       address: t.account(key).address,
       endpoint: base && role !== "buyer" ? `${base}/${name}` : null,
       demoAgent: true,
+      // keep the ERC-8004 id testnet:register recorded (D-011)
+      erc8004Id: readWorld(worldPath)?.agents.find((x) => x.address === t.account(key).address)?.erc8004Id ?? null,
     });
     const world: WorldConfig = {
       mode: "testnet",
