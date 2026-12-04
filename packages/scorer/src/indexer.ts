@@ -1,0 +1,97 @@
+// Reads what the score needs from chain: receipts (with each job's evaluator), ERC-8004 feedback, first funders.
+import { mockIdentityRegistryAbi, mockReputationRegistryAbi, recourseEscrowAbi } from "@recourse/shared";
+import { erc20Abi, getAddress, type Address, type Chain, type Hex, type PublicClient, type Transport } from "viem";
+import type { FeedbackRow, ReceiptRow } from "./score";
+
+export type Reader = PublicClient<Transport, Chain>;
+
+export interface ChainSource {
+  reader: Reader;
+  escrow: Address;
+  token: Address;
+  identityRegistry: Address;
+  reputationRegistry: Address;
+  fromBlock: bigint;
+  /** Hedera's JSON-RPC relay caps eth_getLogs ranges; anvil does not. */
+  logChunk?: bigint;
+}
+
+/** First sender of the payment token to each address (escrow payouts and unknowns excluded). */
+export type FunderLookup = (addresses: Address[]) => Promise<Map<Address, Address | null>>;
+
+export interface ChainData {
+  receipts: ReceiptRow[];
+  feedback: FeedbackRow[];
+  head: bigint;
+}
+
+async function chunked<T>(from: bigint, to: bigint, chunk: bigint | undefined, get: (a: bigint, b: bigint) => Promise<T[]>): Promise<T[]> {
+  if (!chunk) return get(from, to);
+  const out: T[] = [];
+  for (let a = from; a <= to; a += chunk) out.push(...(await get(a, a + chunk - 1n > to ? to : a + chunk - 1n)));
+  return out;
+}
+
+export async function readChain(src: ChainSource): Promise<ChainData> {
+  const { reader } = src;
+  const head = await reader.getBlockNumber();
+  const range = <T>(get: (a: bigint, b: bigint) => Promise<T[]>) => chunked(src.fromBlock, head, src.logChunk, get);
+
+  const [created, receipts, feedback] = await Promise.all([
+    range((fromBlock, toBlock) => reader.getContractEvents({ address: src.escrow, abi: recourseEscrowAbi, eventName: "JobCreated", fromBlock, toBlock })),
+    range((fromBlock, toBlock) => reader.getContractEvents({ address: src.escrow, abi: recourseEscrowAbi, eventName: "Receipt", fromBlock, toBlock })),
+    range((fromBlock, toBlock) =>
+      reader.getContractEvents({ address: src.reputationRegistry, abi: mockReputationRegistryAbi, eventName: "NewFeedback", fromBlock, toBlock }),
+    ),
+  ]);
+
+  const evaluator = new Map<Hex, Address>(created.map((l) => [l.args.jobId!, l.args.evaluator!]));
+  const times = new Map<bigint, number>();
+  for (const b of new Set(receipts.map((l) => l.blockNumber))) times.set(b, Number((await reader.getBlock({ blockNumber: b })).timestamp));
+
+  const wallets = new Map<bigint, Address | null>();
+  for (const id of new Set(feedback.map((l) => l.args.agentId!))) {
+    const w = await reader
+      .readContract({ address: src.identityRegistry, abi: mockIdentityRegistryAbi, functionName: "getAgentWallet", args: [id] })
+      .catch(() => null);
+    wallets.set(id, w && w !== "0x0000000000000000000000000000000000000000" ? getAddress(w) : null);
+  }
+
+  return {
+    head,
+    receipts: receipts.map((l) => ({
+      jobId: l.args.jobId!,
+      buyer: getAddress(l.args.buyer!),
+      seller: getAddress(l.args.seller!),
+      evaluator: getAddress(evaluator.get(l.args.jobId!) ?? "0x0000000000000000000000000000000000000000"),
+      amount: l.args.amount!,
+      fee: l.args.fee!,
+      outcome: l.args.outcome!,
+      at: times.get(l.blockNumber)!,
+    })),
+    feedback: feedback.flatMap((l, i) => {
+      const agent = wallets.get(l.args.agentId!);
+      if (!agent) return [];
+      const value = Number(l.args.value!) / 10 ** l.args.valueDecimals!;
+      return [{ agent, client: getAddress(l.args.clientAddress!), value, tag1: l.args.tag1!, tag2: l.args.tag2!, order: Number(l.blockNumber) * 1e6 + (l.logIndex ?? i) }];
+    }),
+  };
+}
+
+/** First funders from Transfer logs (local chains; on Hedera the faucet's CRYPTOTRANSFERs are not EVM logs). */
+export function logFunders(src: ChainSource, fromBlock = 0n): FunderLookup {
+  return async (addresses) => {
+    const head = await src.reader.getBlockNumber();
+    const logs = await chunked(fromBlock, head, src.logChunk, (a, b) =>
+      src.reader.getContractEvents({ address: src.token, abi: erc20Abi, eventName: "Transfer", fromBlock: a, toBlock: b }),
+    );
+    const want = new Set(addresses.map((a) => getAddress(a)));
+    const out = new Map<Address, Address | null>([...want].map((a) => [a, null]));
+    for (const l of logs) {
+      const to = getAddress(l.args.to!);
+      const from = getAddress(l.args.from!);
+      if (want.has(to) && out.get(to) === null && from !== getAddress(src.escrow)) out.set(to, from);
+    }
+    return out;
+  };
+}

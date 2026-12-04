@@ -58,6 +58,15 @@ importers:
         specifier: ~2.58.0
         version: 2.58.8(typescript@6.0.3)(zod@4.6.7)
 
+  packages/scorer:
+    dependencies:
+      '@recourse/shared':
+        specifier: workspace:*
+        version: link:../shared
+      viem:
+        specifier: ~2.58.0
+        version: 2.58.8(typescript@6.0.3)(zod@4.6.7)
+
   packages/shared:
     dependencies:
       viem:
