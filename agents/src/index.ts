@@ -5,3 +5,5 @@ export * from "./shady";
 export * from "./diligence";
 export * from "./buyer";
 export * from "./service";
+export * from "./brain";
+export * from "./gemini";

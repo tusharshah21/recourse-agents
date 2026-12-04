@@ -61,7 +61,8 @@ Cost: about 38.4 HBAR for 20 reviewers (about 0.85 per review plus about 1.1 per
    - [x] Sybil on testnet: 20 reviewers on the live ERC-8004 registry; Shady raw 100.0, grounded unchanged (table above)
    - [~] Dashboard (`apps/dashboard`, Next 16.5): built and run locally against Hedera testnet and Sepolia (all five pages 200; cold load about 5 s, warm under 0.5 s). Vercel: steps in `docs/HOSTING.md` section 4; waits for the push and the developer's Vercel project
    - [x] Announcement kit and API.md filled with the hosted URL, ENS names, ERC-8004 ids and repo links; only the USDC placeholder remains (switch the hosted world to USDC first)
-   - [ ] Gemini brain, Tachi
+   - [x] Buyer brain (D-021): deterministic by default, Gemini behind three guarded tools, ENS-pinned `resolveAgent`; live deterministic run on the hosted agents ([createJob](https://hashscan.io/testnet/transaction/0x5177f1e74057e39aac39fed4bc8e3b462c8c8b0a150d772a1dada2d7520853e6), [release](https://hashscan.io/testnet/transaction/0x7c315b220f154641b4395f61693f9a427e1da803e8ef988ff56ac83b4b7b3504)): "Do not hire shady: risk high, grounded score 24.6 (medium), raw ERC-8004 score 100 from 20 reviews." Gemini live run waits for `GEMINI_API_KEY` and `GEMINI_MODEL` in `.env`
+   - [ ] Tachi
 
 ## Gas (cold, D-003)
 

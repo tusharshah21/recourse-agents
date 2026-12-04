@@ -21,6 +21,7 @@
     "testnet:refund": "tsx --env-file-if-exists=.env scripts/testnet/refund.ts",
     "testnet:world-json": "tsx --env-file-if-exists=.env scripts/testnet/world-json.ts",
     "testnet:sybil": "tsx --env-file-if-exists=.env scripts/testnet/sybil.ts",
+    "testnet:ask": "tsx --env-file-if-exists=.env scripts/testnet/ask.ts",
     "testnet:first-proof": "tsx --env-file-if-exists=.env scripts/testnet/first-proof.ts",
     "demo:local": "tsx scripts/demo/local.ts",
     "sybil:local": "tsx scripts/demo/sybil.ts",
