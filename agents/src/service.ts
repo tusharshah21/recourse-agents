@@ -9,6 +9,9 @@ import {
   MemoryDeliveryStore,
   MemoryIntentStore,
   serve,
+  UpstashDeliveryStore,
+  UpstashIntentStore,
+  type Upstash,
   type FirewallPolicy,
   type Handler,
   type PaidRoute,
@@ -36,6 +39,8 @@ export interface AgentsConfig {
   scorer: Scorer;
   /** File stores under this directory (a persistent disk when hosted, PE-D-026); memory when unset. */
   dataDir?: string;
+  /** Upstash Redis instead of files, for a free host with no disk (D-008). Wins over dataDir. */
+  kv?: Upstash;
   canReceive?: ReceivabilityCheck;
   allowLocal: boolean;
   prices: { diligence: bigint; prober: bigint; shady: bigint };
@@ -57,7 +62,8 @@ export async function startAgents(c: AgentsConfig) {
     (err) => c.log.error("unhandled", { error: (err as Error).message }),
   );
   const base = (c.publicUrl ?? srv.url).replace(/\/$/, "");
-  const deliveries = (name: string) => (c.dataDir ? new FileDeliveryStore(join(c.dataDir, name, "deliveries")) : new MemoryDeliveryStore());
+  const deliveries = (name: string) =>
+    c.kv ? new UpstashDeliveryStore(c.kv, `${name}:deliveries`) : c.dataDir ? new FileDeliveryStore(join(c.dataDir, name, "deliveries")) : new MemoryDeliveryStore();
   const judgeAddress = c.wallets.judge.account.address;
 
   const seller = (name: string, wallet: Wallet, routes: PaidRoute[], refuseWork?: () => Promise<string | null>) =>
@@ -83,7 +89,11 @@ export async function startAgents(c: AgentsConfig) {
     wallet: c.wallets.diligence,
     reader: c.reader,
     policy: c.diligencePolicy,
-    intents: c.dataDir ? new FileIntentStore(join(c.dataDir, "diligence", "intents")) : new MemoryIntentStore(),
+    intents: c.kv
+      ? new UpstashIntentStore(c.kv, "diligence:intents")
+      : c.dataDir
+        ? new FileIntentStore(join(c.dataDir, "diligence", "intents"))
+        : new MemoryIntentStore(),
     directory: c.directory,
     scoreOf: (a) => c.scorer.scoreOf(a),
     medianPriceOf: (a) => c.scorer.medianPriceOf(a),

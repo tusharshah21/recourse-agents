@@ -108,6 +108,60 @@ class FileStore<T> {
   }
 }
 
+/** Upstash Redis REST credentials: the hosted backend on a free tier with no persistent disk (D-008). */
+export interface Upstash {
+  url: string;
+  token: string;
+  fetchImpl?: typeof fetch;
+}
+
+/** One Redis hash per store, spoken over Upstash's REST API with fetch (no client library). */
+class UpstashHash<T> {
+  constructor(
+    private readonly kv: Upstash,
+    private readonly hash: string,
+  ) {}
+  private async cmd(...args: string[]): Promise<unknown> {
+    const res = await (this.kv.fetchImpl ?? fetch)(this.kv.url, {
+      method: "POST",
+      headers: { authorization: `Bearer ${this.kv.token}`, "content-type": "application/json" },
+      body: JSON.stringify(args),
+    });
+    const body = (await res.json().catch(() => ({}))) as { result?: unknown; error?: string };
+    if (!res.ok || body.error) throw new Error(`upstash ${args[0]} ${this.hash} failed: ${res.status} ${body.error ?? ""}`.trim());
+    return body.result;
+  }
+  async put(key: string, value: T): Promise<void> {
+    await this.cmd("HSET", this.hash, key, JSON.stringify(value));
+  }
+  async get(key: string): Promise<T | null> {
+    const v = await this.cmd("HGET", this.hash, key);
+    return typeof v === "string" ? (JSON.parse(v) as T) : null;
+  }
+  async list(): Promise<T[]> {
+    return ((await this.cmd("HVALS", this.hash)) as string[]).map((v) => JSON.parse(v) as T);
+  }
+}
+
+export class UpstashIntentStore implements IntentStore {
+  private readonly s: UpstashHash<PurchaseIntent>;
+  constructor(kv: Upstash, hash: string) {
+    this.s = new UpstashHash(kv, hash);
+  }
+  put = (i: PurchaseIntent) => this.s.put(i.id, i);
+  get = (id: string) => this.s.get(id);
+  list = () => this.s.list();
+}
+
+export class UpstashDeliveryStore implements DeliveryStore {
+  private readonly s: UpstashHash<DeliveryRecord>;
+  constructor(kv: Upstash, hash: string) {
+    this.s = new UpstashHash(kv, hash);
+  }
+  put = (r: DeliveryRecord) => this.s.put(r.jobId, r);
+  get = (jobId: Hex) => this.s.get(jobId);
+}
+
 export class MemoryIntentStore implements IntentStore {
   private readonly s = new MemoryStore<PurchaseIntent>();
   put = (i: PurchaseIntent) => this.s.put(i.id, i);

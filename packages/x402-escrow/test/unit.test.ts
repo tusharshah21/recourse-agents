@@ -9,6 +9,7 @@ import {
   encodeHeader,
   evaluateFirewall,
   FileIntentStore,
+  UpstashIntentStore,
   hashSpec,
   paymentHeader,
   spentSince,
@@ -161,5 +162,30 @@ describe("intent store", () => {
     expect(await spentSince(store, Date.now() - 86_400_000)).toBe(10_000n);
     expect((await store.get("a"))?.status).toBe("released");
     await expect(store.put(mk("../escape", "funded"))).rejects.toThrow(/unsafe/);
+  });
+
+  it("works the same over Upstash REST and surfaces backend errors (D-008)", async () => {
+    const hashes = new Map<string, Map<string, string>>();
+    const seen: string[] = [];
+    const fake = ((_url: string, init: RequestInit) => {
+      seen.push(String((init.headers as Record<string, string>).authorization));
+      const [cmd, hash, key, value] = JSON.parse(init.body as string) as string[];
+      const h = hashes.get(hash!) ?? new Map<string, string>();
+      hashes.set(hash!, h);
+      const result = cmd === "HSET" ? (h.set(key!, value!), 1) : cmd === "HGET" ? (h.get(key!) ?? null) : [...h.values()];
+      return Promise.resolve(new Response(JSON.stringify({ result })));
+    }) as typeof fetch;
+    const store = new UpstashIntentStore({ url: "https://kv.example", token: "t0k", fetchImpl: fake }, "diligence:intents");
+    const base = { buyer: BUYER, url: URL_, requirement: requirement(), nonce: `0x${"00".repeat(32)}`, jobId: `0x${"01".repeat(32)}` } as const;
+    const mk = (id: string, status: PurchaseIntent["status"], createdAt = Date.now()): PurchaseIntent => ({ ...base, id, status, createdAt, updatedAt: createdAt });
+    await store.put(mk("a", "released"));
+    await store.put(mk("b", "refunded"));
+    await store.put(mk("d", "funded", Date.now() - 2 * 86_400_000));
+    expect(await spentSince(store, Date.now() - 86_400_000)).toBe(10_000n);
+    expect((await store.get("a"))?.status).toBe("released");
+    expect(await store.get("missing")).toBeNull();
+    expect(seen.every((h) => h === "Bearer t0k")).toBe(true);
+    const failing = new UpstashIntentStore({ url: "https://kv.example", token: "t", fetchImpl: () => Promise.resolve(new Response("{}", { status: 503 })) }, "x");
+    await expect(failing.put(mk("z", "funded"))).rejects.toThrow(/upstash HSET x failed: 503/);
   });
 });
