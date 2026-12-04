@@ -1,0 +1,108 @@
+// Everything the dashboard shows comes from chain through the same scorer and indexer the agents use (PE-D-033):
+// the world config (RECOURSE_WORLD_JSON on Vercel, else a file) names the escrow, token, registries and agents.
+// Server-only: no keys, no client chain code.
+import { join } from "node:path";
+import { hashscan, Mirror, worldScorer } from "@recourse/hedera";
+import { explainFeedback, pnl, readJobs, type AgentScore } from "@recourse/scorer";
+import { hederaChain, sepoliaChain } from "@recourse/shared";
+import { loadWorld, type WorldConfig } from "@recourse/shared/world";
+import { createPublicClient, encodeAbiParameters, getAddress, http, keccak256, namehash, parseAbi, toHex, type Address } from "viem";
+
+const env = process.env;
+
+function load(): WorldConfig {
+  const world = loadWorld(env.RECOURSE_WORLD_FILE ?? join(process.cwd(), "../../.recourse/world.testnet.json"));
+  if (!world) throw new Error("No world config: set RECOURSE_WORLD_JSON (the bootstrap's world JSON) or RECOURSE_WORLD_FILE");
+  return world;
+}
+
+export const world = load();
+const reader = createPublicClient({ chain: hederaChain(world.rpcUrl), transport: http(world.rpcUrl, { timeout: 30_000 }) });
+const { scorer, src } = worldScorer(world, reader, new Mirror(env.HEDERA_MIRROR_URL ?? "https://testnet.mirrornode.hedera.com"));
+
+export const link = hashscan;
+export const demoToken = /demo/i.test(world.tokenSymbol);
+export const agents = world.agents;
+export const nameOf = (a: Address) => world.agents.find((x) => getAddress(x.address) === getAddress(a))?.name ?? null;
+
+// ENS (Sepolia, ENSv2 r2): resolve through UniversalResolverV2, which finds our names (D-010 update, D-018).
+export const ens = {
+  parent: env.ENS_PARENT_NAME ?? "recourse-agents.eth",
+  universalResolver: (env.ENS_UNIVERSAL_RESOLVER ?? "0x2f8a180604c42457cb56c7c4f708748ff1f91df1") as Address,
+  resolver: env.ENS_RESOLVER_ADDRESS as Address | undefined,
+  scorer: env.ENS_SCORER_ADDRESS as Address | undefined,
+};
+const sepolia = createPublicClient({ chain: sepoliaChain(env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com"), transport: http(undefined, { timeout: 15_000 }) });
+const resolverAbi = parseAbi(["function hasRoles(uint256 resource, uint256 roleBitmap, address account) view returns (bool)"]);
+const ROLE_SET_TEXT = 1n << 4n;
+export const SCORER_KEYS = ["recourse.score", "recourse.updated"];
+
+export interface EnsView {
+  name: string;
+  address: Address | null;
+  matches: boolean;
+  updated: string | null;
+  scorerKeys: Record<string, boolean> | null;
+}
+
+export async function ensOf(agentName: string, wallet: Address): Promise<EnsView> {
+  const name = `${agentName}.${ens.parent}`;
+  const ur = { name, universalResolverAddress: ens.universalResolver };
+  const [address, updated, scorerKeys] = await Promise.all([
+    sepolia.getEnsAddress(ur).catch(() => null),
+    sepolia.getEnsText({ ...ur, key: "recourse.updated" }).catch(() => null),
+    ens.resolver && ens.scorer
+      ? Promise.all(
+          SCORER_KEYS.map(async (key) => {
+            const resource = BigInt(keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "bytes32" }], [namehash(name), keccak256(toHex(key))])));
+            const ok = await sepolia.readContract({ address: ens.resolver!, abi: resolverAbi, functionName: "hasRoles", args: [resource, ROLE_SET_TEXT, ens.scorer!] }).catch(() => false);
+            return [key, ok] as const;
+          }),
+        ).then((entries): Record<string, boolean> => Object.fromEntries(entries))
+      : null,
+  ]);
+  return { name, address, matches: !!address && getAddress(address) === getAddress(wallet), updated, scorerKeys };
+}
+
+export async function scores(): Promise<(AgentScore & { name: string; role: string; erc8004Id: number | null })[]> {
+  return Promise.all(
+    world.agents.filter((a) => a.role !== "buyer").map(async (a) => ({ ...(await scorer.score(a.address)), name: a.name, role: a.role, erc8004Id: a.erc8004Id })),
+  );
+}
+
+export async function snapshot() {
+  return scorer.snapshot();
+}
+
+/** Why each review of `agent` counts or not, newest first, next to its grounded receipts. */
+export async function sybilView(agent: Address) {
+  const s = await scorer.snapshot();
+  const a = getAddress(agent);
+  const reviews = explainFeedback(s.feedback, s.book.rows)
+    .filter((e) => getAddress(e.row.agent) === a)
+    .reverse();
+  const receipts = s.book.rows.filter((r) => getAddress(r.seller) === a).reverse();
+  return { reviews, receipts, score: await scorer.score(a) };
+}
+
+const blockTimes = new Map<bigint, number>();
+/** Jobs newest first, with consensus times for the ones shown. */
+export async function feed(limit = 40) {
+  const jobs = (await readJobs(src)).slice(0, limit);
+  const missing = [...new Set(jobs.map((j) => j.created.block))].filter((b) => !blockTimes.has(b));
+  await Promise.all(missing.map(async (b) => blockTimes.set(b, Number((await reader.getBlock({ blockNumber: b })).timestamp))));
+  return jobs.map((j) => ({ ...j, at: blockTimes.get(j.created.block)! }));
+}
+
+export async function diligencePnl() {
+  const d = world.agents.find((a) => a.role === "diligence");
+  if (!d) return null;
+  const s = await scorer.snapshot();
+  return { agent: d, ...pnl(d.address, world.agents.filter((a) => a.demoAgent).map((a) => a.address), s.book.rows) };
+}
+
+export const fmt = (units: bigint) => {
+  const s = (Number(units) / 10 ** world.tokenDecimals).toFixed(world.tokenDecimals > 4 ? 4 : world.tokenDecimals);
+  return `${s.replace(/\.?0+$/, "") || "0"} ${demoToken ? "tUSD" : world.tokenSymbol}`;
+};
+export const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;

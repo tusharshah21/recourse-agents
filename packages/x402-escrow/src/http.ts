@@ -60,12 +60,14 @@ export async function serve(
   port: number,
   mounts: Mount[],
   onError: (err: unknown) => void = () => {},
+  /** Extra non-secret fields for /health (e.g. which store backend is in use). */
+  health: Record<string, string> = {},
 ): Promise<{ server: Server; url: string; close(): Promise<void> }> {
   const host = process.env.LISTEN_HOST ?? "127.0.0.1";
   const server = createServer((req, res) => {
     void (async () => {
       const url = new URL(req.url ?? "/", "http://localhost");
-      if (url.pathname === "/health") return sendJson(res, 200, { ok: true });
+      if (url.pathname === "/health") return sendJson(res, 200, { ok: true, ...health });
       for (const m of mounts) {
         if (m.prefix && url.pathname !== m.prefix && !url.pathname.startsWith(m.prefix + "/")) continue;
         const sub = url.pathname.slice(m.prefix.length) || "/";

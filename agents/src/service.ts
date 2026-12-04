@@ -60,6 +60,7 @@ export async function startAgents(c: AgentsConfig) {
     c.port,
     AGENT_NAMES.map((name) => ({ prefix: `/${name}`, handler: (...a) => handlers[name]!(...a) })),
     (err) => c.log.error("unhandled", { error: (err as Error).message }),
+    { stores: c.kv ? "upstash" : c.dataDir ? "files" : "memory" },
   );
   const base = (c.publicUrl ?? srv.url).replace(/\/$/, "");
   const deliveries = (name: string) =>
