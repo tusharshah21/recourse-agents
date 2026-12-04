@@ -12,7 +12,11 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "secrets:scan": "gitleaks git --redact --no-banner .",
-    "abi": "cd contracts && forge build && cd .. && node scripts/gen-abi.mjs"
+    "abi": "cd contracts && forge build && cd .. && node scripts/gen-abi.mjs",
+    "testnet:check": "tsx --env-file-if-exists=.env scripts/testnet/check.ts",
+    "testnet:probe": "tsx --env-file-if-exists=.env scripts/testnet/probe.ts",
+    "testnet:bootstrap": "tsx --env-file-if-exists=.env scripts/testnet/bootstrap.ts",
+    "testnet:first-proof": "tsx --env-file-if-exists=.env scripts/testnet/first-proof.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

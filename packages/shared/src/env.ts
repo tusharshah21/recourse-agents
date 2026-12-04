@@ -40,6 +40,8 @@ export const envSchema = z.object({
   HEDERA_OPERATOR_KEY: privateKey.optional(),
   HCS_TOPIC_ID: hederaEntityId.optional(),
   HEDERA_ESCROW_ADDRESS: address.optional(),
+  /** Block the escrow was deployed in: where indexers start. */
+  HEDERA_ESCROW_FROM_BLOCK: z.coerce.number().int().nonnegative().optional(),
   HEDERA_TESTUSD_ADDRESS: address.optional(),
   // Circle testnet USDC, HTS 0.0.429274 (PE-D-009, PE-D-012)
   HEDERA_STABLECOIN_ADDRESS: address.prefault("0x0000000000000000000000000000000000068cda"),

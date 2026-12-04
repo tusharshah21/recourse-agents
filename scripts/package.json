@@ -8,6 +8,8 @@
   },
   "dependencies": {
     "@recourse/shared": "workspace:*",
-    "viem": "~2.58.0"
+    "viem": "~2.58.0",
+    "@recourse/hedera": "workspace:*",
+    "@recourse/x402-escrow": "workspace:*"
   }
 }
