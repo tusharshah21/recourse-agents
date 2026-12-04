@@ -3,8 +3,8 @@ import type { Address, Hex } from "viem";
 import { describe, expect, it } from "vitest";
 import { ledgerEntries, ledgerKey } from "../src/ledger";
 
-const A = (n: number) => `0x${n.toString(16).padStart(40, "0")}` as Address;
-const H = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as Hex;
+const A = (n: number): Address => `0x${n.toString(16).padStart(40, "0")}`;
+const H = (n: number): Hex => `0x${n.toString(16).padStart(64, "0")}`;
 const USDC = A(0x68cda);
 const [buyer, diligence, prober, shady, outsider, judge] = [A(1), A(2), A(3), A(4), A(5), A(6)];
 const job = (id: number, b: Address, s: Address, amount: bigint, outcome: number | null, token = USDC): JobView => ({
