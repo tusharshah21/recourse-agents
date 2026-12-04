@@ -2,7 +2,7 @@
 // script (no agents yet), with HashScan links. The earliest public proof that the escrow works with real USDC.
 import { randomBytes } from "node:crypto";
 import { recourseEscrowAbi } from "@recourse/shared";
-import { erc20Abi, keccak256, parseEventLogs, stringToBytes, type Hex } from "viem";
+import { erc20Abi, keccak256, parseEventLogs, stringToBytes, toHex, type Hex } from "viem";
 import { assertHedera, banner, EXECUTE, link, testnet, usd, usdcBalance, type RoleKey } from "./common";
 
 const AMOUNT = 10_000n; // 0.01 USDC per job
@@ -51,7 +51,7 @@ async function main() {
   await send("approve", await b.writeContract({ address: t.usdc, abi: erc20Abi, functionName: "approve", args: [escrow, 2n * AMOUNT] }));
 
   console.log("\nHappy path");
-  const n1 = `0x${randomBytes(32).toString("hex")}`;
+  const n1 = toHex(randomBytes(32));
   const spec1 = keccak256(stringToBytes(`recourse first proof: happy path ${new Date().toISOString()}`));
   await send("createJob", await b.writeContract({ address: escrow, abi: recourseEscrowAbi, functionName: "createJob", args: [seller, t.usdc, AMOUNT, spec1, (await now()) + 600n, 120, judge, n1] }));
   const job1 = await t.reader.readContract({ address: escrow, abi: recourseEscrowAbi, functionName: "jobIdFor", args: [buyer, n1] });
@@ -59,7 +59,7 @@ async function main() {
   console.log(`  ${receiptOf(await send("release", await b.writeContract({ address: escrow, abi: recourseEscrowAbi, functionName: "release", args: [job1] })))}`);
 
   console.log("\nRefund path (seller never delivers)");
-  const n2 = `0x${randomBytes(32).toString("hex")}`;
+  const n2 = toHex(randomBytes(32));
   const spec2 = keccak256(stringToBytes(`recourse first proof: refund ${new Date().toISOString()}`));
   const deadline = (await now()) + 45n;
   await send("createJob", await b.writeContract({ address: escrow, abi: recourseEscrowAbi, functionName: "createJob", args: [seller, t.usdc, AMOUNT, spec2, deadline, 120, judge, n2] }));

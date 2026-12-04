@@ -113,9 +113,8 @@ export async function startLocalWorld(opts: { feeBps?: number } = {}): Promise<L
   const transport = http(rpcUrl);
   const reader = createPublicClient({ chain, transport });
   const test = createTestClient({ chain, transport, mode: "anvil" });
-  const accounts = Object.fromEntries(
-    ROLES.map((role, i) => [role, mnemonicToAccount(ANVIL_MNEMONIC, { addressIndex: i })]),
-  ) as Record<Role, LocalAccount>;
+  const accounts = {} as Record<Role, LocalAccount>;
+  ROLES.forEach((role, i) => (accounts[role] = mnemonicToAccount(ANVIL_MNEMONIC, { addressIndex: i })));
   const wallet = (who: Role | LocalAccount): Wallet =>
     createWalletClient({ chain, transport, account: typeof who === "string" ? accounts[who] : who });
   const deployer = wallet("deployer");
