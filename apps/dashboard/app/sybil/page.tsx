@@ -53,6 +53,10 @@ export default async function SybilPage() {
             {score.grounded.label}, confidence {(score.grounded.confidence * 100).toFixed(0)}%. Built from {receipts.length} escrow receipts. Cost to push it +10:{" "}
             {score.costToFake.groundedUsd === null ? "n/a" : `$${score.costToFake.groundedUsd.toFixed(2)}`} ({score.costToFake.requirement})
           </p>
+          <p className="small">
+            Who paid Shady: in the demo, the buyers that hire Shady are <strong>naive buyers (no minimum score set)</strong>. They pay without checking a
+            score; the escrow and the neutral verifier still refund them in full. A buyer with a minimum score set refuses Shady before paying.
+          </p>
           <table>
             <thead>
               <tr>

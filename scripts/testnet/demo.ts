@@ -49,7 +49,7 @@ async function main() {
     console.log("Q20: agents run locally over http; the buyer's https check and the verifier's private-address block are relaxed for this run only.");
   }
   if (!EXECUTE) {
-    console.log(`would run: buyer -> Diligence report on the Prober (Diligence buys a probe); buyer and ${SECOND} -> Shady at once (verifier rejects, two refunds); a third buyer refused`);
+    console.log(`would run: buyer -> Diligence report on the Prober (Diligence buys a probe); two naive buyers (no minimum score set; buyer and ${SECOND} wallets) -> Shady at once (verifier rejects, two refunds); a third buyer with the minimum score refused`);
     return;
   }
 
@@ -91,12 +91,12 @@ async function main() {
     // Q17: two buyers hire Shady at the same time; then a third, fresh and unfunded, buyer must be refused by its
     // firewall before paying.
     const scams = await Promise.all([checkAgent(naiveBuyer, directory, "shady", "prober"), checkAgent(second, directory, "shady", "prober")]);
-    show("Scam path (naive buyer, no score floor -> Shady)", scams[0]);
-    show(`Scam path, concurrent (naive ${SECOND.toLowerCase()} wallet -> Shady)`, scams[1]);
+    show("Scam path (naive buyer (no minimum score set), buyer wallet -> Shady)", scams[0]);
+    show(`Scam path, concurrent (naive buyer (no minimum score set), ${SECOND.toLowerCase()} wallet -> Shady)`, scams[1]);
     const fresh = createWalletClient({ chain: t.chain, transport: http(t.env.HEDERA_RPC_URL), account: privateKeyToAccount(generatePrivateKey()) });
     const third = await checkAgent(buyerFor(fresh, new MemoryIntentStore(), "third-buyer"), directory, "shady", "prober");
     const refused = third.status === "refused" && (third.decision?.refusedBy ?? []).includes("min-grounded-score");
-    console.log(`\nThird buyer -> Shady: ${third.status} (${third.reason ?? ""}): ${refused ? "refused on the grounded score before paying" : "NOT REFUSED"}`);
+    console.log(`\nThird buyer (minimum score ${policy.minGroundedScore} set) -> Shady: ${third.status} (${third.reason ?? ""}): ${refused ? "refused on the grounded score before paying" : "NOT REFUSED"}`);
     for (const name of ["diligence", "prober", "shady"]) {
       const s = await scorer.score(byRole(name).address);
       console.log(`${name.padEnd(10)} grounded ${s.grounded.score.toFixed(1)} (${s.grounded.label}), ${s.grounded.countedReceipts} receipts`);

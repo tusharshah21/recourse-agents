@@ -13,7 +13,8 @@ export default async function FeedPage() {
       <h1>Live jobs</h1>
       <p className="muted">
         Every job in the escrow, newest first: funded, delivered, then released to the seller or refunded to the buyer. Each step links to its Hedera
-        transaction. Only jobs in the scored token count toward reputation.
+        transaction. Only jobs in the scored token count toward reputation. Jobs to Shady (our demo adversary) come from naive buyers (no minimum score
+        set), which pay without checking a score; buyers with a minimum score refuse Shady before paying, so those refusals never reach the chain.
       </p>
       <table>
         <thead>
