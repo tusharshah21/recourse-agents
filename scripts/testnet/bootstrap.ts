@@ -48,8 +48,9 @@ async function main() {
   if (escrow) {
     for (const token of allowed) {
       const now = await t.canReceive(escrow, token);
-      if (!now.ok) {
-        console.log(`escrow cannot receive ${token} yet (${now.reason})`);
+      // Associate even when auto-association would cover it (D-007): the explicit path is the one the probe proved.
+      if (!now.reason.includes("is associated")) {
+        console.log(`escrow has no ${token} relationship yet (${now.reason})`);
         if (EXECUTE) await associateEscrow(t, escrow, token);
       }
       const after = EXECUTE ? await waitReceivable(t, escrow, token) : now;
@@ -73,6 +74,11 @@ async function main() {
     const a = t.account(role).address;
     const have = await usdcBalance(t, a);
     if (have >= grant) continue;
+    const pool = await usdcBalance(t, deployer);
+    if (pool < grant - have) {
+      console.log(`${role}: ${usd(have)}; deployer has only ${usd(pool)}, skipping this grant (rerun after the faucet USDC lands)`);
+      continue;
+    }
     const recv = await waitReceivable(t, a, t.usdc, true, EXECUTE ? 45_000 : 0);
     console.log(`${role}: ${usd(have)}; ${EXECUTE ? "sending" : "would send"} ${usd(grant - have)} (can receive: ${recv.ok}, ${recv.reason})`);
     if (EXECUTE) {

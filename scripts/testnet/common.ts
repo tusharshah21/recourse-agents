@@ -33,8 +33,14 @@ export async function assertHedera(t: Testnet): Promise<void> {
   if (id !== 296) throw new Error(`RPC ${t.env.HEDERA_RPC_URL} is chain ${id}, expected Hedera testnet (296)`);
 }
 
+/** USDC balance; 0 for an address with no Hedera account yet (HTS balanceOf reverts INVALID_ACCOUNT_ID there). */
 export async function usdcBalance(t: Testnet, who: Address): Promise<bigint> {
-  return t.reader.readContract({ address: t.usdc, abi: erc20Abi, functionName: "balanceOf", args: [who] });
+  try {
+    return await t.reader.readContract({ address: t.usdc, abi: erc20Abi, functionName: "balanceOf", args: [who] });
+  } catch (e) {
+    if ((e as Error).message.includes("INVALID_ACCOUNT_ID")) return 0n;
+    throw e;
+  }
 }
 
 export const usd = (v: bigint) => `${formatUnits(v, 6)} USDC`;
