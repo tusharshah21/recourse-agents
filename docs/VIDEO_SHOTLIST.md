@@ -2,7 +2,7 @@
 
 Shot list only: what is on screen, where to capture it, and roughly how long. No narration script here; `docs/SUBMISSION.md` ("Video script notes") has the phrasing rules (say "naive buyers (no minimum score set)"). Target length about 3 minutes. Record every shot from the live, hosted system on Hedera testnet; nothing is staged.
 
-Before recording: run `pnpm testnet:demo --hosted --execute` once so the town and the feed have fresh events, wait about a minute for the dashboard cache, and open the town in live mode in a second tab during the run if you want the live animations on camera.
+Before recording: run `pnpm testnet:bootstrap --execute` (tops up any agent below 4 HBAR), then `pnpm testnet:demo --hosted --execute` once so the town and the feed have fresh events, wait about a minute for the dashboard cache, and open the town in live mode in a second tab during the run if you want the live animations on camera.
 
 | # | Shot | Where | Length |
 | --- | --- | --- | --- |

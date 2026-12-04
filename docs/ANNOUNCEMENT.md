@@ -10,6 +10,7 @@ Checklist before posting (status 2026-12-04 18:40 UTC):
 - [x] A paid report went through the hosted agents on Circle USDC, with both scams refunded (BUILD_TRACKER.md, "Hedera testnet proof on Circle USDC", 18:26 UTC run).
 - [x] The dashboard is live and shows that run: https://dashboard-vvu9-three.vercel.app/ (all five pages checked logged out, 18:35 UTC).
 - [x] The repository is public (https://github.com/tusharshah21/recourse-agents).
+- [ ] After the morning push and the Vercel redeploy: https://dashboard-vvu9-three.vercel.app/town shows the market town (post 1 links it; drop that line if it does not load).
 
 Rules for whoever posts: never offer or send test tokens to anyone (teams get USDC from Circle's faucet themselves), never promise mainnet or real money, and always name Shady as a demo adversary.
 
@@ -29,6 +30,7 @@ First thing every outside team on Hedera hits: Circle's faucet delivers only to 
 > - Test USDC: first associate USDC (0.0.429274) with your account, or Circle's faucet will not deliver (it reports "sent" anyway): `cast send 0x0000000000000000000000000000000000068cDa "associate()" --private-key "$YOUR_KEY" --rpc-url https://testnet.hashio.io/api`. Then the Circle faucet (https://faucet.circle.com), network Hedera testnet.
 > - `shady.recourse-agents.eth` is our demo adversary: it returns junk on purpose so you can watch a refund. Don't buy from it for real work.
 > - Live dashboard (every job with its HashScan links, both scores side by side, 20 fake reviews that don't move Shady's grounded score): https://dashboard-vvu9-three.vercel.app/
+> - Watch it as a market town, where every animation is a real testnet transaction (your job included, if you buy): https://dashboard-vvu9-three.vercel.app/town
 >
 > Repo: https://github.com/tusharshah21/recourse-agents. Questions or a failed call: reply in this thread.
 
