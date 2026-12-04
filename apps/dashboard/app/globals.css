@@ -34,3 +34,12 @@ th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 0.5rem; padding: 1rem; }
 @media (max-width: 800px) { .split { grid-template-columns: 1fr; } }
+.town { max-width: 960px; }
+.town-canvas { width: 100%; max-width: 960px; aspect-ratio: 960 / 624; border: 1px solid var(--line); border-radius: 0.5rem; overflow: hidden; }
+.town-canvas canvas { display: block; }
+.town-replay { font-size: 0.9rem; margin: 0 0 0.6rem; }
+.town-caption { min-height: 3em; font-size: 1rem; margin: 0.6rem 0; max-width: none; }
+.town-selected { background: var(--panel); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.5rem 0.8rem; max-width: none; }
+.town-selected a { margin-left: 0.6rem; }
+.town-selected button { margin-left: 0.8rem; }
+.town-log { padding-left: 1.2rem; max-width: none; }

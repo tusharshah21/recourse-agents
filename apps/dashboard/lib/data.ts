@@ -8,6 +8,7 @@ import { hederaChain, sepoliaChain } from "@recourse/shared";
 import { loadWorld, type WorldConfig } from "@recourse/shared/world";
 import { createPublicClient, getAddress, http, keccak256, parseAbi, toHex, type Address } from "viem";
 import { swr } from "./swr";
+import { townEvents, townRefusals, type TownData } from "./town";
 
 // An empty variable (as Vercel and shells can leave them) means "use the default", hence `||`, not `??`.
 const env = (key: string, fallback: string) => process.env[key] || fallback;
@@ -27,12 +28,13 @@ function world(): WorldConfig {
   return w;
 }
 
-let chainCtx: ({ reader: ReturnType<typeof createPublicClient> } & ReturnType<typeof worldScorer>) | undefined;
+let chainCtx: ({ reader: ReturnType<typeof createPublicClient>; mirror: Mirror } & ReturnType<typeof worldScorer>) | undefined;
 function chain() {
   if (!chainCtx) {
     const w = world();
     const reader = createPublicClient({ chain: hederaChain(w.rpcUrl), transport: http(w.rpcUrl, { timeout: 30_000 }) });
-    chainCtx = { reader, ...worldScorer(w, reader, new Mirror(env("HEDERA_MIRROR_URL", "https://testnet.mirrornode.hedera.com"))) };
+    const mirror = new Mirror(env("HEDERA_MIRROR_URL", "https://testnet.mirrornode.hedera.com"));
+    chainCtx = { reader, mirror, ...worldScorer(w, reader, mirror) };
   }
   return chainCtx;
 }
@@ -89,12 +91,21 @@ const scored = () => world().agents.filter((a) => a.role !== "buyer");
 const snap = swr(() => chain().scorer.snapshot(), CACHE_SECONDS * 1000);
 const ensAll = swr(async () => Object.fromEntries(await Promise.all(scored().map(async (a) => [a.name, await ensOf(a.name, a.address)] as const))), CACHE_SECONDS * 1000);
 const blockTimes = new Map<bigint, number>();
-const jobs = swr(async () => {
-  const list = (await readJobs(chain().src)).slice(0, 40);
+const allJobs = swr(() => readJobs(chain().src), CACHE_SECONDS * 1000);
+/** Firewall refusals on the decisions topic (D-024); none when the world names no topic. */
+const refusals = swr(async () => {
+  const w = world();
+  const topic = w.hcsDecisionsTopic;
+  if (!topic) return [];
+  return townRefusals(await chain().mirror.topicMessages(topic), w.agents.map((a) => a.address), () => link.topic(topic));
+}, CACHE_SECONDS * 1000);
+const jobs = async () => {
+  const { value, at } = await allJobs();
+  const list = value.slice(0, 40);
   const missing = [...new Set(list.map((j) => j.created.block))].filter((b) => !blockTimes.has(b));
   await Promise.all(missing.map(async (b) => blockTimes.set(b, Number((await chain().reader.getBlock({ blockNumber: b })).timestamp))));
-  return list.map((j) => ({ ...j, at: blockTimes.get(j.created.block)! }));
-}, CACHE_SECONDS * 1000);
+  return { value: list.map((j) => ({ ...j, at: blockTimes.get(j.created.block)! })), at };
+};
 
 /** Every non-buyer agent's scores and ENS view, from one cached snapshot; `at` is when the chain was read. */
 export async function scores() {
@@ -118,6 +129,30 @@ export async function sybilView(agent: Address) {
 export async function feed() {
   const { value, at } = await jobs();
   return { jobs: value, at };
+}
+
+/** The market town's agents and event list (lib/town.ts), from the same cached snapshot and jobs as the pages. */
+export async function townData() {
+  const w = world();
+  const [{ value: s, at }, { value: list }, { value: ensViews }, { value: refused }] = await Promise.all([snap(), allJobs(), ensAll(), refusals()]);
+  const { scorer, params } = chain();
+  const agents = w.agents.map((a) => {
+    const g = scorer.scoreIn(s, a.address).grounded;
+    const name = a.role === "buyer" ? null : `${a.name}.${ens.parent}`;
+    return {
+      name: a.name,
+      role: a.role,
+      address: a.address,
+      ens: name,
+      ensResolves: a.role === "buyer" ? null : (ensViews[a.name]?.matches ?? false),
+      score: Number(g.score.toFixed(1)),
+      label: g.label,
+      links: { account: link.account(a.address), ens: name && `https://sepolia.app.ens.domains/${name}` },
+    };
+  });
+  const events = townEvents(list, s.book.rows, explainFeedback(s.feedback, s.book.rows), { token: w.token, params, sellers: w.agents.map((a) => a.address), refusals: refused });
+  const data: TownData = { at, tokenSymbol: w.tokenSymbol, tokenDecimals: w.tokenDecimals, links: { escrow: link.contract(w.escrow), account: link.account(""), tx: link.tx("") }, agents, events };
+  return data;
 }
 
 export async function diligencePnl() {

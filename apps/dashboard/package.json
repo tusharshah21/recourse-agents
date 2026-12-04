@@ -16,6 +16,7 @@
     "@recourse/scorer": "workspace:*",
     "@recourse/shared": "workspace:*",
     "next": "16.5.0",
+    "phaser": "4.2.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "viem": "~2.58.0"

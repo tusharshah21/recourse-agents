@@ -25,6 +25,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/sybil">Sybil attack</Link>
             <Link href="/feed">Live jobs</Link>
             <Link href="/pnl">Diligence P&amp;L</Link>
+            <Link href="/town">Market town</Link>
             <Link href="/how">How the score works</Link>
           </nav>
           {world && (
