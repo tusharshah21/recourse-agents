@@ -8,6 +8,10 @@ Recourse: pay-on-delivery escrow plus receipt-grounded reputation for AI agents.
 2. `docs/DECISIONS.md`: decisions made in this repository (D-001 onward). Pre-event decisions are in `docs/pre-event/DECISIONS-pre-event.md` and cited as `PE-D-0xx`.
 3. `docs/BUILD_TRACKER.md`: status, risks, open questions, session log.
 
+## Non-negotiables
+
+- Push allowed for this repo only, granted by the developer on 2026-12-04. Push to `origin main` after each completed milestone and at every session end, with real timestamps. Never force-push, never rewrite or backdate history, never push from any other repository (the developer's global "never push" rule still holds everywhere else).
+
 ## Clean-room rules
 
 - Every line of code in this repository is written after kickoff (Dec 3, 2026, 17:00 UTC).
