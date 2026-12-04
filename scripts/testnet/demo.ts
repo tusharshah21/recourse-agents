@@ -1,22 +1,27 @@
-// pnpm testnet:demo [--execute]: the demo story on Hedera testnet with real USDC: one happy path (a report from
-// Diligence, which buys a probe from the Prober) and one refund (Shady's junk rejected by the verifier). The agents
-// run on this machine, so for this run only the https checks are relaxed (Q20); the run says so. Q17: two buyers are
-// scammed by Shady at once, then a third buyer is refused on the grounded score.
+// pnpm testnet:demo [--execute] [--hosted]: the demo story on Hedera testnet with real USDC: one happy path (a report
+// from Diligence, which buys a probe from the Prober) and one refund (Shady's junk rejected by the verifier). Q17: two
+// buyers are scammed by Shady at once, then a third buyer is refused on the grounded score.
+// Default: the agents run on this machine, so for this run only the https checks are relaxed (Q20); the run says so.
+// --hosted: the agents are the hosted service at AGENTS_PUBLIC_URL (https, no Q20 relaxation). The hosted service owns
+// the Diligence key then (one sender per account on Hedera, D-013), so the second scammed buyer is the deployer.
 import { join } from "node:path";
 import { checkAgent } from "@recourse/agents";
+import { need } from "@recourse/shared";
 import { readWorld } from "@recourse/shared/world";
-import { BuyerClient, FileIntentStore, MemoryIntentStore, type PurchaseResult } from "@recourse/x402-escrow";
+import { BuyerClient, FileIntentStore, MemoryIntentStore, type BuyerConfig, type IntentStore, type PurchaseResult } from "@recourse/x402-escrow";
 import { createWalletClient, http } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { startTestnetAgents } from "./agents";
-import { assertHedera, banner, DEMO_TOKEN, EXECUTE, link, ROOT, testnet, TOKEN_LABEL, usd, usdcBalance } from "./common";
+import { startTestnetAgents, testnetBuyerSide } from "./agents";
+import { assertHedera, banner, DEMO_TOKEN, EXECUTE, link, ROOT, testnet, TOKEN_LABEL, usd, usdcBalance, type RoleKey } from "./common";
 
 const PORT = 8787;
-const NEEDS = { BUYER: 200_000n, DILIGENCE: 200_000n }; // 0.2 USDC each
+const HOSTED = process.argv.includes("--hosted");
+const SECOND: RoleKey = HOSTED ? "DEPLOYER" : "DILIGENCE";
+const NEEDS: Partial<Record<RoleKey, bigint>> = { BUYER: 200_000n, DILIGENCE: 200_000n, ...(HOSTED ? { DEPLOYER: 50_000n } : {}) };
 
 async function main() {
   const t = testnet();
-  banner("testnet:demo");
+  banner(`testnet:demo${HOSTED ? " --hosted" : ""}`);
   await assertHedera(t);
   const recorded = readWorld(join(ROOT, ".recourse", "world.testnet.json"));
   if (!recorded) throw new Error(".recourse/world.testnet.json is missing: run pnpm testnet:bootstrap --execute first");
@@ -24,41 +29,50 @@ async function main() {
   const world = DEMO_TOKEN ? { ...recorded, token: t.token, tokenSymbol: TOKEN_LABEL } : recorded;
   const byRole = (role: string) => world.agents.find((a) => a.role === role)!;
 
-  for (const [role, need] of Object.entries(NEEDS) as ["BUYER" | "DILIGENCE", bigint][]) {
+  for (const [role, want] of Object.entries(NEEDS) as [RoleKey, bigint][]) {
     const have = await usdcBalance(t, t.account(role).address);
-    console.log(`${role}: ${usd(have)} (needs ${usd(need)})`);
-    if (have < need) throw new Error(`${role} is short of USDC: run the bootstrap again`);
+    console.log(`${role}: ${usd(have)} (needs ${usd(want)})`);
+    if (have < want) throw new Error(`${role} is short of ${TOKEN_LABEL}: run the bootstrap again`);
   }
   for (const a of [world.escrow, byRole("diligence").address, byRole("prober").address, byRole("shady").address]) {
     const r = await t.canReceive(a, world.token);
-    if (!r.ok) throw new Error(`${a} cannot receive USDC (${r.reason})`);
+    if (!r.ok) throw new Error(`${a} cannot receive ${TOKEN_LABEL} (${r.reason})`);
   }
-  console.log("Q20: agents run locally over http; the buyer's https check and the verifier's private-address block are relaxed for this run only.");
+  let publicUrl = `http://127.0.0.1:${PORT}`;
+  if (HOSTED) {
+    publicUrl = need(t.env, "AGENTS_PUBLIC_URL").replace(/\/$/, "");
+    if (!publicUrl.startsWith("https://")) throw new Error("AGENTS_PUBLIC_URL must be https for --hosted");
+    const health = await fetch(`${publicUrl}/health`, { signal: AbortSignal.timeout(60_000) }); // a sleeping free service wakes in ~30 s
+    if (!health.ok) throw new Error(`${publicUrl}/health answered ${health.status}`);
+    console.log(`hosted agents at ${publicUrl}: /health ${health.status}; https checks on (no Q20 relaxation)`);
+  } else {
+    console.log("Q20: agents run locally over http; the buyer's https check and the verifier's private-address block are relaxed for this run only.");
+  }
   if (!EXECUTE) {
-    console.log("would run: buyer -> Diligence report on the Prober (Diligence buys a probe); buyer and Diligence -> Shady at once (verifier rejects, two refunds); a third buyer refused");
+    console.log(`would run: buyer -> Diligence report on the Prober (Diligence buys a probe); buyer and ${SECOND} -> Shady at once (verifier rejects, two refunds); a third buyer refused`);
     return;
   }
 
-  const dataDir = join(ROOT, t.env.DATA_DIR, "testnet-demo");
-  const { agents, directory, scorer, policy, log } = await startTestnetAgents(t, world, {
-    port: PORT,
-    publicUrl: `http://127.0.0.1:${PORT}`,
-    local: true,
-    dataDir,
-    logLevel: "warn",
-  });
+  const dataDir = join(ROOT, t.env.DATA_DIR, HOSTED ? "testnet-demo-hosted" : "testnet-demo");
+  const opts = { port: PORT, publicUrl, local: !HOSTED, dataDir, logLevel: "warn" as const };
+  const side = HOSTED ? { ...testnetBuyerSide(t, world, opts), agents: null } : await startTestnetAgents(t, world, opts);
+  const { directory, scorer, policy, log } = side;
   try {
-    const buyer = new BuyerClient({
-      wallet: t.wallet("BUYER"),
-      reader: t.reader,
-      policy,
-      intents: new FileIntentStore(join(dataDir, "buyer", "intents")),
-      directory,
-      scoreOf: (a) => scorer.scoreOf(a),
-      medianPriceOf: (a) => scorer.medianPriceOf(a),
-      canReceive: t.canReceive,
-      log: log.child("buyer"),
-    });
+    const buyerFor = (wallet: BuyerConfig["wallet"], intents: IntentStore, name: string) =>
+      new BuyerClient({
+        wallet,
+        reader: t.reader,
+        policy,
+        intents,
+        directory,
+        scoreOf: (a) => scorer.scoreOf(a),
+        medianPriceOf: (a) => scorer.medianPriceOf(a),
+        canReceive: t.canReceive,
+        log: log.child(name),
+      });
+    const buyer = buyerFor(t.wallet("BUYER"), new FileIntentStore(join(dataDir, "buyer", "intents")), "buyer");
+    // Locally the second buyer is the Diligence agent's own buyer client (no extra funded key needed).
+    const second = side.agents?.diligenceBuyer ?? buyerFor(t.wallet(SECOND), new FileIntentStore(join(dataDir, "second", "intents")), "second-buyer");
     const show = (what: string, r: PurchaseResult) => {
       console.log(`\n${what}: ${r.status}${r.reason ? ` (${r.reason})` : ""}`);
       if (r.intent?.createTx) console.log(`  createJob  ${link.tx(r.intent.createTx)}`);
@@ -69,27 +83,13 @@ async function main() {
     };
     const happy = await checkAgent(buyer, directory, "diligence", "prober");
     show("Happy path (buyer -> Diligence, report on the Prober)", happy);
-    // Q17: two buyers hire Shady at the same time (the second is the Diligence agent's own buyer client, so no extra
-    // funded key is needed); then a third, fresh and unfunded, buyer must be refused by its firewall before paying.
-    const scams = await Promise.all([checkAgent(buyer, directory, "shady", "prober"), checkAgent(agents.diligenceBuyer, directory, "shady", "prober")]);
+    // Q17: two buyers hire Shady at the same time; then a third, fresh and unfunded, buyer must be refused by its
+    // firewall before paying.
+    const scams = await Promise.all([checkAgent(buyer, directory, "shady", "prober"), checkAgent(second, directory, "shady", "prober")]);
     show("Scam path (buyer -> Shady)", scams[0]);
-    show("Scam path, concurrent (Diligence's wallet -> Shady)", scams[1]);
-    const third = await checkAgent(
-      new BuyerClient({
-        wallet: createWalletClient({ chain: t.chain, transport: http(t.env.HEDERA_RPC_URL), account: privateKeyToAccount(generatePrivateKey()) }),
-        reader: t.reader,
-        policy,
-        intents: new MemoryIntentStore(),
-        directory,
-        scoreOf: (a) => scorer.scoreOf(a),
-        medianPriceOf: (a) => scorer.medianPriceOf(a),
-        canReceive: t.canReceive,
-        log: log.child("third-buyer"),
-      }),
-      directory,
-      "shady",
-      "prober",
-    );
+    show(`Scam path, concurrent (${SECOND.toLowerCase()} wallet -> Shady)`, scams[1]);
+    const fresh = createWalletClient({ chain: t.chain, transport: http(t.env.HEDERA_RPC_URL), account: privateKeyToAccount(generatePrivateKey()) });
+    const third = await checkAgent(buyerFor(fresh, new MemoryIntentStore(), "third-buyer"), directory, "shady", "prober");
     const refused = third.status === "refused" && (third.decision?.refusedBy ?? []).includes("min-grounded-score");
     console.log(`\nThird buyer -> Shady: ${third.status} (${third.reason ?? ""}): ${refused ? "refused on the grounded score before paying" : "NOT REFUSED"}`);
     for (const name of ["diligence", "prober", "shady"]) {
@@ -99,7 +99,7 @@ async function main() {
     console.log(`\nescrow ${link.contract(world.escrow)}`);
     if (happy.status !== "released" || scams.some((s) => s.status !== "refunded") || !refused) process.exitCode = 1;
   } finally {
-    await agents.close();
+    await side.agents?.close();
   }
 }
 

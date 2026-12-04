@@ -1,6 +1,7 @@
 // pnpm testnet:register [--execute]: register every agent in the official ERC-8004 v2.0.0 Identity registry on
 // Hedera testnet (PE-D-007, D-011). Each agent registers itself from its own key (HBAR only), so the registry sets its
-// agentWallet to its own address; the script checks that and records the agentId in the world config.
+// agentWallet to its own address; the script checks that and records the agentId in the world config. Agents already
+// registered get their card updated (setAgentURI) when it differs, e.g. once the hosted endpoints are in the world.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { worldConfig } from "@recourse/shared/world";
@@ -11,6 +12,8 @@ const identityAbi = parseAbi([
   "function register(string agentURI) returns (uint256 agentId)",
   "function balanceOf(address owner) view returns (uint256)",
   "function getMetadata(uint256 agentId, string key) view returns (bytes)",
+  "function tokenURI(uint256 agentId) view returns (string)",
+  "function setAgentURI(uint256 agentId, string newURI)",
   "event Registered(uint256 indexed agentId, string agentURI, address indexed owner)",
 ]);
 
@@ -35,13 +38,6 @@ async function main() {
     const me = t.account(role).address;
     const agent = world.agents.find((a) => a.address === me);
     if (!agent) throw new Error(`${role} ${me} is not in the world config`);
-    if (agent.erc8004Id !== null) {
-      console.log(`${agent.name}: already agentId ${agent.erc8004Id}`);
-      continue;
-    }
-    if ((await t.reader.readContract({ ...registry, functionName: "balanceOf", args: [me] })) > 0n) {
-      throw new Error(`${agent.name} ${me} already owns an agent NFT but its id is not recorded: add erc8004Id to the world config by hand`);
-    }
     const card = {
       type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
       name: `${agent.name}.${parent}`,
@@ -51,11 +47,31 @@ async function main() {
       active: true,
     };
     const uri = `data:application/json;base64,${Buffer.from(JSON.stringify(card)).toString("base64")}`;
+    const w = t.wallet(role);
+    if (agent.erc8004Id !== null) {
+      // Registered: keep the card in step with the world (endpoints change once the service is hosted).
+      const id = BigInt(agent.erc8004Id);
+      if ((await t.reader.readContract({ ...registry, functionName: "tokenURI", args: [id] })) === uri) {
+        console.log(`${agent.name}: agentId ${id}, card up to date (${agent.endpoint ?? "no endpoint"})`);
+        continue;
+      }
+      if (!EXECUTE) {
+        console.log(`${agent.name}: agentId ${id}, would update the card (${agent.endpoint ?? "no endpoint"})`);
+        continue;
+      }
+      const hash = await w.writeContract({ ...registry, functionName: "setAgentURI", args: [id, uri] });
+      const r = await t.reader.waitForTransactionReceipt({ hash });
+      if (r.status !== "success") throw new Error(`${agent.name} setAgentURI reverted: ${link.tx(hash)}`);
+      console.log(`${agent.name}: agentId ${id}, card updated (${agent.endpoint ?? "no endpoint"}), ${link.tx(hash)}`);
+      continue;
+    }
+    if ((await t.reader.readContract({ ...registry, functionName: "balanceOf", args: [me] })) > 0n) {
+      throw new Error(`${agent.name} ${me} already owns an agent NFT but its id is not recorded: add erc8004Id to the world config by hand`);
+    }
     if (!EXECUTE) {
       console.log(`${agent.name} ${me}: would register (${uri.length} byte agentURI)`);
       continue;
     }
-    const w = t.wallet(role);
     const gas = await t.reader.estimateContractGas({ ...registry, account: w.account, functionName: "register", args: [uri] });
     const hash = await w.writeContract({ ...registry, functionName: "register", args: [uri], gas: (gas * 12n) / 10n });
     const r = await t.reader.waitForTransactionReceipt({ hash });

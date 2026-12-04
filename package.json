@@ -19,6 +19,7 @@
     "testnet:register": "tsx --env-file-if-exists=.env scripts/testnet/register.ts",
     "testnet:demo-token": "tsx --env-file-if-exists=.env scripts/testnet/demo-token.ts",
     "testnet:refund": "tsx --env-file-if-exists=.env scripts/testnet/refund.ts",
+    "testnet:world-json": "tsx --env-file-if-exists=.env scripts/testnet/world-json.ts",
     "testnet:first-proof": "tsx --env-file-if-exists=.env scripts/testnet/first-proof.ts",
     "demo:local": "tsx scripts/demo/local.ts",
     "sybil:local": "tsx scripts/demo/sybil.ts",

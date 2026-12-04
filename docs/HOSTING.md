@@ -2,7 +2,9 @@
 
 Three free accounts, all created by the developer (Claude never signs up for anything). Do them in this order. Never paste a key or token into a chat; copy it straight from `.env` or the provider's page into the other provider's form.
 
-Before you start: the Hedera bootstrap must have run with USDC (`pnpm testnet:bootstrap --execute`), so `.recourse/world.testnet.json` exists and its `ignoreFunders` holds the faucet sender.
+Before you start: `.recourse/world.testnet.json` must exist (it does since the Hedera bootstrap on Dec 4). Circle USDC is not needed to host: until it lands, the hosted agents run on the TestUSD demo token (D-012), and switching to USDC later is one re-paste (step 2.7).
+
+Pick the service URL first. Render names a free web service `https://<service-name>.onrender.com`; the blueprint's service name is `recourse-agents`, so expect `https://recourse-agents.onrender.com`. If Render adds a suffix because the name is taken, fix it in step 2.5.
 
 ## 1. Upstash Redis (stores for deliveries and purchase intents)
 
@@ -18,11 +20,12 @@ Before you start: the Hedera bootstrap must have run with USDC (`pnpm testnet:bo
 3. Render asks for the values marked `sync: false`. Fill them:
    - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`: from step 1.3.
    - `DILIGENCE_PRIVATE_KEY`, `PROBER_PRIVATE_KEY`, `SHADY_PRIVATE_KEY`, `JUDGE_PRIVATE_KEY`: copy each from `.env` (WSL: `grep ^DILIGENCE_PRIVATE_KEY= ~/code/recourse-agents/.env`, and so on). Do not add the deployer, buyer or ENS keys: the service does not need them.
-   - `RECOURSE_WORLD_JSON`: the whole contents of `.recourse/world.testnet.json` (WSL: `cat ~/code/recourse-agents/.recourse/world.testnet.json`). It holds addresses only.
-   - `AGENTS_PUBLIC_URL`: `https://recourse-agents.onrender.com` (if Render gives the service a different URL, use that one and update it in step 5).
+   - `AGENTS_PUBLIC_URL`: `https://recourse-agents.onrender.com` (the URL you picked above).
+   - `RECOURSE_WORLD_JSON`: first add the same URL to your local `.env` as a line `AGENTS_PUBLIC_URL=https://recourse-agents.onrender.com`, then run `pnpm testnet:world-json --demo-token` in WSL (repo root). It records the hosted endpoints in `.recourse/world.testnet.json` and writes `.recourse/world.hosted.json`; paste that file's whole contents (WSL: `cat ~/code/recourse-agents/.recourse/world.hosted.json`). It holds addresses and URLs only.
 4. Click **Apply**. The first build takes a few minutes.
-5. When it is live, open `https://<your-service>.onrender.com/health`: it must answer `{"ok":true}`. If the service URL differs from what you entered for `AGENTS_PUBLIC_URL`, fix that variable under **Environment** and click **Manual Deploy** > **Deploy latest commit**.
-6. Put the same URL in your local `.env` as `AGENTS_PUBLIC_URL=...` and run `pnpm testnet:bootstrap --execute` once more: with the escrow and agents already in place it only tops up what is missing and rewrites the world file with the public endpoints. Then paste the new `world.testnet.json` into `RECOURSE_WORLD_JSON` on Render if it changed.
+5. When it is live, open `https://<your-service>.onrender.com/health`: it must answer `{"ok":true}`. If the service URL differs from what you entered for `AGENTS_PUBLIC_URL`, fix that variable under **Environment** (and in your local `.env`), rerun step 3's `pnpm testnet:world-json --demo-token`, re-paste `RECOURSE_WORLD_JSON`, and click **Manual Deploy** > **Deploy latest commit**.
+6. Tell Claude the URL. Claude then runs `pnpm testnet:register --execute` (each agent's ERC-8004 card gets its hosted endpoint, setAgentURI) and `pnpm testnet:demo --execute --hosted --demo-token` (the demo story against the hosted agents, https checks on).
+7. When Circle USDC lands and the USDC bootstrap has run: `pnpm testnet:world-json` (no flag), re-paste `RECOURSE_WORLD_JSON`, **Manual Deploy**.
 
 Deploys are manual (`autoDeploy: false`): after pushing, click **Manual Deploy** when you want the hosted service updated.
 

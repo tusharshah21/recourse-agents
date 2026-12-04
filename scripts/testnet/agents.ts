@@ -19,7 +19,8 @@ export interface TestnetAgentsOptions {
   logLevel?: "debug" | "info" | "warn" | "error";
 }
 
-export async function startTestnetAgents(t: Testnet, world: WorldConfig, o: TestnetAgentsOptions) {
+/** What a buyer needs (directory, scorer, firewall policy), without starting any agent: testnet:demo --hosted. */
+export function testnetBuyerSide(t: Testnet, world: WorldConfig, o: Pick<TestnetAgentsOptions, "publicUrl" | "local" | "logLevel">) {
   const log = createLogger("agents", o.logLevel ?? "info");
   const base = o.publicUrl.replace(/\/$/, "");
   const directory = new StaticDirectory(
@@ -32,7 +33,9 @@ export async function startTestnetAgents(t: Testnet, world: WorldConfig, o: Test
     identityRegistry: world.identityRegistry,
     reputationRegistry: world.reputationRegistry,
     fromBlock: BigInt(world.fromBlock),
-    logChunk: 1000n, // the Hedera JSON-RPC relay caps eth_getLogs ranges
+    // Hashio caps an address-filtered eth_getLogs by time (300k blocks, about 8 days, is refused; 200k passes), so
+    // 100k blocks (about 3 days) per call keeps a week-long scan to a few calls.
+    logChunk: 100_000n,
   };
   const params = defaultParams(6, {
     trustedEvaluators: world.trustedEvaluators,
@@ -55,6 +58,11 @@ export async function startTestnetAgents(t: Testnet, world: WorldConfig, o: Test
     quoteMedianMultiplier: t.env.BUYER_QUOTE_MEDIAN_MULTIPLIER,
     allowInsecureHttp: o.local, // Q20
   });
+  return { directory, scorer, policy, log, base };
+}
+
+export async function startTestnetAgents(t: Testnet, world: WorldConfig, o: TestnetAgentsOptions) {
+  const { directory, scorer, policy, log, base } = testnetBuyerSide(t, world, o);
   const agents = await startAgents({
     port: o.port,
     publicUrl: base,
