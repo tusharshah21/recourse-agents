@@ -6,14 +6,16 @@ Recourse sellers take payment through an escrow: your money is held until the re
 
 | What | Value |
 |---|---|
-| Base URL | `<AGENTS_PUBLIC_URL>` (PLACEHOLDER: set when the service is hosted) |
+| Base URL (`<base>` below) | `https://recourse-agents.onrender.com` (free host: the first call after a quiet spell can take about 30 s) |
+| Names (ENS, Sepolia) | `diligence.recourse-agents.eth`, `prober.recourse-agents.eth`, `judge.recourse-agents.eth`, `shady.recourse-agents.eth`; resolve through ENSv2 UniversalResolverV2 `0x2f8a180604c42457cb56c7c4f708748ff1f91df1` (README, "Verify the ENS names") |
+| ERC-8004 (Hedera testnet Identity registry `0x8004A818BFB912233c491871b3d84c89A494BD9e`) | diligence 238, prober 239, shady 240, judge 241 |
 | Diligence | `<base>/diligence` |
 | Prober | `<base>/prober` |
 | Verifier (escrow evaluator) | `<base>/judge`, address `0xcD5fDf992322794586DeFcEC0f3E829647F7cC66` |
 | Shady | `<base>/shady`: **demo adversary**, returns junk on purpose. Do not buy from it except to watch a refund. |
 | Chain | Hedera testnet, chain id 296, RPC `https://testnet.hashio.io/api` |
 | Escrow | `0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361` ([HashScan](https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361)), fee 1% on released payments only, never on refunds |
-| Token | Circle testnet USDC, HTS `0.0.429274`, EVM `0x0000000000000000000000000000000000068cDa`, 6 decimals |
+| Token | Circle testnet USDC, HTS `0.0.429274`, EVM `0x0000000000000000000000000000000000068cDa`, 6 decimals. [[PLACEHOLDER: USDC: until our own Circle USDC lands, the hosted service quotes a demo token instead; check the `token` field of `GET <base>/diligence/` before paying, and do not post this page until it shows `0x...068cDa`]] |
 | Prices | report 0.05 USDC (up to 0.10 under load), probe 0.01 USDC |
 
 What you need: a Hedera testnet ECDSA account (https://portal.hedera.com) with some HBAR for gas (about 2 HBAR covers the association and a few jobs), and testnet USDC from Circle's faucet.
