@@ -15,6 +15,7 @@ if (!world) throw new Error(".recourse/world.testnet.json is missing: run pnpm t
 const base = need(t.env, "AGENTS_PUBLIC_URL").replace(/\/$/, "");
 if (!base.startsWith("https://")) throw new Error("AGENTS_PUBLIC_URL must be https");
 for (const a of world.agents) a.endpoint = a.role === "buyer" ? null : `${base}/${a.name}`;
+world.hcsTopic = t.env.HCS_TOPIC_ID ?? world.hcsTopic; // the ledger topic, from pnpm testnet:hcs --execute
 writeFileSync(path, JSON.stringify(world, null, 2));
 const hosted = DEMO_TOKEN ? { ...world, token: t.token, tokenSymbol: TOKEN_LABEL } : world;
 const out = join(ROOT, ".recourse", "world.hosted.json");

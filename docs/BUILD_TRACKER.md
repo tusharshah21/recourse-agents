@@ -95,6 +95,7 @@ Cost: about 38.4 HBAR for 20 reviewers (about 0.85 per review plus about 1.1 per
 | Chain | Contract | Address | Proof |
 |---|---|---|---|
 | Hedera testnet | RecourseEscrowHedera (100 bps, fee to deployer) | `0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361` (0.0.11725278) | [deploy](https://hashscan.io/testnet/transaction/0x1584f4f877cd31b940e5e6d81f533f3a558942663c6748fba7aa67c43490faa4), [USDC association](https://hashscan.io/testnet/transaction/0xe4a6c7c0496e8526eeff66e0a6e81d57b2c4e82f3577afe82e22d12479e6b9e9), [contract](https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361) |
+| Hedera testnet | HCS ledger topic (D-023): every escrow Receipt in USDC and every Diligence P&L line, one JSON message each; Diligence pays and holds the submit key, no admin key | `0.0.11732993` | [topic](https://hashscan.io/testnet/topic/0.0.11732993); created 2026-12-04 18:45 UTC by `pnpm testnet:hcs --execute` (tx `0.0.11725285@1796409947.883707499`), backfilled with 9 messages (6 receipts, 3 P&L lines); a rerun submits 0 |
 | Hedera testnet | Probe throwaways (not used) | `0x99f3cecf41f4ebad2fb354a37ccf1fec5439604f`, `0xe4fc23e69906b9ba3040381141163422edc23895` | [deploy](https://hashscan.io/testnet/transaction/0x46b8230f3bac3159247161d7c9c2cd0f9f153f18fc362ecad3d42363aca9af9e), [association](https://hashscan.io/testnet/transaction/0x7a3c116122c7065d91368066859cceef22256434f4e490dd2dd74f2a4f4cefeb) |
 
 ## Explicit USDC associations (Hedera testnet, D-014; each account called the token's HRC-719 `associate()` itself, about 1.3 HBAR each)

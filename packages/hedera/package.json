@@ -4,13 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./hcs": "./src/hcs.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
+    "@hashgraph/sdk": "2.81.0",
     "@recourse/scorer": "workspace:*",
     "@recourse/shared": "workspace:*",
     "@recourse/x402-escrow": "workspace:*",

@@ -50,6 +50,19 @@ export class Mirror {
     return out;
   }
 
+  /** Every message of an HCS topic, oldest first, decoded as UTF-8 (paginated). */
+  async topicMessages(topicId: string): Promise<{ seq: number; at: string; text: string }[]> {
+    const out: { seq: number; at: string; text: string }[] = [];
+    let next: string | null = `/topics/${topicId}/messages?limit=100&order=asc`;
+    while (next) {
+      const page: { messages: { sequence_number: number; consensus_timestamp: string; message: string }[]; links?: { next?: string | null } } | null = await this.get(next);
+      if (!page) break;
+      out.push(...page.messages.map((m) => ({ seq: m.sequence_number, at: m.consensus_timestamp, text: Buffer.from(m.message, "base64").toString("utf8") })));
+      next = page.links?.next ? page.links.next.replace(/^\/api\/v1/, "") : null;
+    }
+    return out;
+  }
+
   /** HBAR balance in tinybars, or null when the account does not exist. */
   async hbarBalance(idOrEvm: string): Promise<bigint | null> {
     const acc = await this.get<{ balance: { balance: number } }>(`/accounts/${idOrEvm}`);

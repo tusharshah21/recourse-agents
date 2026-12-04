@@ -25,6 +25,7 @@
     "testnet:first-proof": "tsx --env-file-if-exists=.env scripts/testnet/first-proof.ts",
     "demo:local": "tsx scripts/demo/local.ts",
     "sybil:local": "tsx scripts/demo/sybil.ts",
+    "testnet:hcs": "tsx --env-file-if-exists=.env scripts/testnet/hcs.ts",
     "testnet:demo": "tsx --env-file-if-exists=.env scripts/testnet/demo.ts",
     "ens:setup": "tsx --env-file-if-exists=.env scripts/ens/setup.ts",
     "ens:phase2": "tsx --env-file-if-exists=.env scripts/ens/phase2.ts",

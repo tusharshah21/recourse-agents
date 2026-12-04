@@ -19,6 +19,16 @@ export default async function PnlPage() {
       <p className="muted">
         Diligence sells trust reports and pays for its own inputs (liveness probes from the Prober) through the same escrow. Every line below is reconciled
         from escrow receipts on Hedera.
+        {world.hcsTopic && (
+          <>
+            {" "}
+            Each receipt and each P&amp;L line is also written, as it settles, to Diligence&apos;s own ledger on Hedera Consensus Service:{" "}
+            <a href={`https://hashscan.io/testnet/topic/${world.hcsTopic}`} target="_blank" rel="noreferrer">
+              HCS topic {world.hcsTopic}
+            </a>
+            .
+          </>
+        )}
       </p>
       {demoToken && (
         <p>
