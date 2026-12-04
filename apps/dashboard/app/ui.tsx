@@ -19,5 +19,18 @@ export function Tx({ hash, label }: { hash: string; label: string }) {
   );
 }
 
+/** Shown instead of a page when the deploy has no world config yet (RECOURSE_WORLD_JSON unset). */
+export function ConfigMissing() {
+  return (
+    <>
+      <h1>Configuration missing</h1>
+      <p>
+        This dashboard has no world config, so it cannot read the escrow or the agents. Set <code>RECOURSE_WORLD_JSON</code> to the bootstrap&apos;s world
+        JSON (<code>.recourse/world.hosted.json</code>) in the deployment&apos;s environment, or <code>RECOURSE_WORLD_FILE</code> to its path, and redeploy.
+      </p>
+    </>
+  );
+}
+
 // Indexed by the scorer's Outcome: 0 Released, 1 RefundedNoDelivery, 2 RefundedRejected.
 export const outcomeText = (o: number) => ["released", "refunded: nothing delivered", "refunded: rejected by the verifier"][o] ?? `outcome ${o}`;

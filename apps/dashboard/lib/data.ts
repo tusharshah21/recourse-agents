@@ -11,20 +11,32 @@ import { createPublicClient, getAddress, http, keccak256, parseAbi, toHex, type 
 // An empty variable (as Vercel and shells can leave them) means "use the default", hence `||`, not `??`.
 const env = (key: string, fallback: string) => process.env[key] || fallback;
 
-function load(): WorldConfig {
-  const world = loadWorld(env("RECOURSE_WORLD_FILE", join(process.cwd(), "../../.recourse/world.testnet.json")));
-  if (!world) throw new Error("No world config: set RECOURSE_WORLD_JSON (the bootstrap's world JSON) or RECOURSE_WORLD_FILE");
-  return world;
+// Loaded on first request, never at import: a build (or a deploy whose env is not set yet) must not need the config.
+// Pages call getWorld() and render <ConfigMissing /> when it is null.
+let loaded: { world: WorldConfig | null } | undefined;
+export function getWorld(): WorldConfig | null {
+  loaded ??= { world: loadWorld(env("RECOURSE_WORLD_FILE", join(process.cwd(), "../../.recourse/world.testnet.json"))) };
+  return loaded.world;
+}
+function world(): WorldConfig {
+  const w = getWorld();
+  if (!w) throw new Error("No world config: set RECOURSE_WORLD_JSON (the bootstrap's world JSON) or RECOURSE_WORLD_FILE");
+  return w;
 }
 
-export const world = load();
-const reader = createPublicClient({ chain: hederaChain(world.rpcUrl), transport: http(world.rpcUrl, { timeout: 30_000 }) });
-const { scorer, src } = worldScorer(world, reader, new Mirror(env("HEDERA_MIRROR_URL", "https://testnet.mirrornode.hedera.com")));
+let chainCtx: ({ reader: ReturnType<typeof createPublicClient> } & ReturnType<typeof worldScorer>) | undefined;
+function chain() {
+  if (!chainCtx) {
+    const w = world();
+    const reader = createPublicClient({ chain: hederaChain(w.rpcUrl), transport: http(w.rpcUrl, { timeout: 30_000 }) });
+    chainCtx = { reader, ...worldScorer(w, reader, new Mirror(env("HEDERA_MIRROR_URL", "https://testnet.mirrornode.hedera.com"))) };
+  }
+  return chainCtx;
+}
 
 export const link = hashscan;
-export const demoToken = /demo/i.test(world.tokenSymbol);
-export const agents = world.agents;
-export const nameOf = (a: Address) => world.agents.find((x) => getAddress(x.address) === getAddress(a))?.name ?? null;
+export const isDemoToken = (w: WorldConfig) => /demo/i.test(w.tokenSymbol);
+export const nameOf = (a: Address) => getWorld()?.agents.find((x) => getAddress(x.address) === getAddress(a))?.name ?? null;
 
 // ENS (Sepolia, ENSv2, the contract set the official ENS app reads, D-020): names resolve through viem's default
 // (canonical) universal resolver; ENS_UNIVERSAL_RESOLVER overrides it.
@@ -70,43 +82,44 @@ export async function ensOf(agentName: string, wallet: Address): Promise<EnsView
 
 export async function scores(): Promise<(AgentScore & { name: string; role: string; erc8004Id: number | null })[]> {
   return Promise.all(
-    world.agents.filter((a) => a.role !== "buyer").map(async (a) => ({ ...(await scorer.score(a.address)), name: a.name, role: a.role, erc8004Id: a.erc8004Id })),
+    world().agents.filter((a) => a.role !== "buyer").map(async (a) => ({ ...(await chain().scorer.score(a.address)), name: a.name, role: a.role, erc8004Id: a.erc8004Id })),
   );
 }
 
 export async function snapshot() {
-  return scorer.snapshot();
+  return chain().scorer.snapshot();
 }
 
 /** Why each review of `agent` counts or not, newest first, next to its grounded receipts. */
 export async function sybilView(agent: Address) {
-  const s = await scorer.snapshot();
+  const s = await chain().scorer.snapshot();
   const a = getAddress(agent);
   const reviews = explainFeedback(s.feedback, s.book.rows)
     .filter((e) => getAddress(e.row.agent) === a)
     .reverse();
   const receipts = s.book.rows.filter((r) => getAddress(r.seller) === a).reverse();
-  return { reviews, receipts, score: await scorer.score(a) };
+  return { reviews, receipts, score: await chain().scorer.score(a) };
 }
 
 const blockTimes = new Map<bigint, number>();
 /** Jobs newest first, with consensus times for the ones shown. */
 export async function feed(limit = 40) {
-  const jobs = (await readJobs(src)).slice(0, limit);
+  const jobs = (await readJobs(chain().src)).slice(0, limit);
   const missing = [...new Set(jobs.map((j) => j.created.block))].filter((b) => !blockTimes.has(b));
-  await Promise.all(missing.map(async (b) => blockTimes.set(b, Number((await reader.getBlock({ blockNumber: b })).timestamp))));
+  await Promise.all(missing.map(async (b) => blockTimes.set(b, Number((await chain().reader.getBlock({ blockNumber: b })).timestamp))));
   return jobs.map((j) => ({ ...j, at: blockTimes.get(j.created.block)! }));
 }
 
 export async function diligencePnl() {
-  const d = world.agents.find((a) => a.role === "diligence");
+  const d = world().agents.find((a) => a.role === "diligence");
   if (!d) return null;
-  const s = await scorer.snapshot();
-  return { agent: d, ...pnl(d.address, world.agents.filter((a) => a.demoAgent).map((a) => a.address), s.book.rows) };
+  const s = await chain().scorer.snapshot();
+  return { agent: d, ...pnl(d.address, world().agents.filter((a) => a.demoAgent).map((a) => a.address), s.book.rows) };
 }
 
 export const fmt = (units: bigint) => {
-  const s = (Number(units) / 10 ** world.tokenDecimals).toFixed(world.tokenDecimals > 4 ? 4 : world.tokenDecimals);
-  return `${s.replace(/\.?0+$/, "") || "0"} ${demoToken ? "tUSD" : world.tokenSymbol}`;
+  const w = world();
+  const s = (Number(units) / 10 ** w.tokenDecimals).toFixed(w.tokenDecimals > 4 ? 4 : w.tokenDecimals);
+  return `${s.replace(/\.?0+$/, "") || "0"} ${isDemoToken(w) ? "tUSD" : w.tokenSymbol}`;
 };
 export const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;

@@ -1,10 +1,12 @@
 import { getAddress } from "viem";
-import { feed, fmt, short, world } from "../../lib/data";
-import { Addr, outcomeText, Tx } from "../ui";
+import { feed, fmt, getWorld, short } from "../../lib/data";
+import { Addr, ConfigMissing, outcomeText, Tx } from "../ui";
 
 export const dynamic = "force-dynamic";
 
 export default async function FeedPage() {
+  const world = getWorld();
+  if (!world) return <ConfigMissing />;
   const jobs = await feed();
   const scored = (t: string) => getAddress(t) === getAddress(world.token);
 

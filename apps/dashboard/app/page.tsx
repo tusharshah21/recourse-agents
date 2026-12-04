@@ -1,12 +1,14 @@
 import { getAddress } from "viem";
-import { ens, ensOf, scores, SCORER_KEYS, snapshot, world } from "../lib/data";
-import { Addr } from "./ui";
+import { ens, ensOf, getWorld, scores, SCORER_KEYS, snapshot } from "../lib/data";
+import { Addr, ConfigMissing } from "./ui";
 
 export const dynamic = "force-dynamic";
 
 const usd = (v: number | null) => (v === null ? "n/a" : `$${v < 0.01 ? v.toFixed(4) : v.toFixed(2)}`);
 
 export default async function AgentsPage() {
+  const world = getWorld();
+  if (!world) return <ConfigMissing />;
   const [rows, snap] = await Promise.all([scores(), snapshot()]);
   const ensViews = await Promise.all(rows.map((r) => ensOf(r.name, r.agent)));
   const judge = world.agents.find((a) => a.role === "judge");

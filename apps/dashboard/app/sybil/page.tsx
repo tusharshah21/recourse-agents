@@ -1,9 +1,11 @@
-import { short, sybilView, world } from "../../lib/data";
-import { Addr, outcomeText } from "../ui";
+import { getWorld, short, sybilView } from "../../lib/data";
+import { Addr, ConfigMissing, outcomeText } from "../ui";
 
 export const dynamic = "force-dynamic";
 
 export default async function SybilPage() {
+  const world = getWorld();
+  if (!world) return <ConfigMissing />;
   const shady = world.agents.find((a) => a.role === "shady");
   if (!shady) return <p>No Shady in this world.</p>;
   const { reviews, receipts, score } = await sybilView(shady.address);

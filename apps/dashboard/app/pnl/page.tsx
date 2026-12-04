@@ -1,9 +1,12 @@
-import { demoToken, diligencePnl, fmt } from "../../lib/data";
-import { Addr } from "../ui";
+import { diligencePnl, fmt, getWorld, isDemoToken } from "../../lib/data";
+import { Addr, ConfigMissing } from "../ui";
 
 export const dynamic = "force-dynamic";
 
 export default async function PnlPage() {
+  const world = getWorld();
+  if (!world) return <ConfigMissing />;
+  const demoToken = isDemoToken(world);
   const p = await diligencePnl();
   if (!p) return <p>No Diligence agent in this world.</p>;
 
