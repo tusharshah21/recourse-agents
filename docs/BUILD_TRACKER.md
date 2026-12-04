@@ -5,16 +5,16 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 ## Snapshot
 
 - Repository started 2026-12-04 (clean-room rebuild, D-001). All code written after kickoff (Dec 3, 17:00 UTC).
-- Steps 1 and 2 done. Step 3 waits for the deployer to be funded (mirror node: account not found at 06:15 UTC). Working on step 4.
-- Test status: forge 64/64 (incl. invariants and the gas gate) | vitest 51/51 (shared 7, x402-escrow 36, hedera 8) | lint and typecheck clean.
+- Steps 1 and 2 done. Steps 4 and 5 done locally (demo:local and sybil:local pass); their testnet halves wait, like step 3, for the deployer to be funded (mirror node: account not found at 07:18 UTC). Next: step 6, ENS phase 1.
+- Test status: forge 64/64 (incl. invariants and the gas gate) | vitest 85/85 (shared 7, scorer 10, x402-escrow 36, hedera 9, agents 15) | demo:local and sybil:local pass | lint and typecheck clean.
 
 ## Build order (architect, 2026-12-04)
 
 1. [x] Scaffold: pnpm monorepo per brief 3.1, shared config with zod env, CI (lint, typecheck, tests, gitleaks), pre-commit secret scan (D-002)
 2. [x] Contracts: RecourseEscrow + RecourseEscrowHedera (owner-only associate), TestUSD, unit/fuzz/invariant tests, gas under 600k per path (D-003)
 3. [ ] Hedera testnet (if the deployer is funded): HTS association probe, deploy at 100 bps, association asserts, one real happy path and one real refund from a script, HashScan links. BLOCKED: deployer `0x0c43180872F59b904cd78510d40Da114909a1B98` not funded. Scripts ready and dry-run tested: `pnpm testnet:check`, then `pnpm testnet:probe --execute`, `pnpm testnet:bootstrap --execute`, `pnpm testnet:first-proof --execute`. Funding needed: at least 60 HBAR and 3 USDC on the deployer.
-4. [ ] x402-escrow (server, client, firewall, purchase intents, claim signature, receivability checks), agents (judge with SSRF protection, prober, shady, diligence, rule-based buyer), demo:local, testnet:demo
-5. [ ] Scorer (asymmetric evidence, confidence, buyer standing, minimum amount, mainnet-priced cost to fake, demo-agent exemptions, faucet ignore list), sybil:local
+4. [~] x402-escrow (server, client, firewall, purchase intents, claim signature, receivability checks), agents (judge with SSRF protection, prober, shady, diligence, rule-based buyer), demo:local, testnet:demo. Done except the real `pnpm testnet:demo --execute` (BLOCKED on funding; dry run tested). D-004, D-006
+5. [x] Scorer (asymmetric evidence, confidence, buyer standing, minimum amount, mainnet-priced cost to fake, demo-agent exemptions, faucet ignore list), sybil:local (D-005). Faucet sender for `SCORER_IGNORE_FUNDERS` is a TODO until the deployer has been funded from the faucet.
 6. [ ] ENS phase 1 then 2, dashboard, hosting config, ANNOUNCEMENT.md, Gemini brain, Tachi
 
 ## Gas (cold, D-003)
@@ -69,3 +69,7 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 - Pushes fail: WSL git has no GitHub credentials (R1). Not worked around.
 - x402 escrow scheme: paywall, buyer client, spend firewall, intent and delivery stores (36 tests, 11 of them on anvil).
 - Hedera package (mirror receivability, entity ids, HashScan links) and the testnet scripts, all dry runs unless `--execute`. `testnet:check` at 06:50 UTC: every account still NOT FOUND.
+- Step 4: verifier with SSRF-safe re-fetch (D-004), prober, Shady (labelled demo adversary), Diligence (pays for its own probe, adaptive price, balance floor, free preview), rule-based buyer, one combined agents service (Q19), `demo:local` with the Q17 double scam and third-buyer refusal (D-006).
+- Step 5: scorer (D-005) and `sybil:local`. Found and fixed: viem caches the chain head for 4 s, so the indexer could miss fresh receipts.
+- Fixed two type errors that an earlier piped typecheck had hidden (the check now runs through a script that keeps real exit codes).
+- `testnet:demo` and the mirror funder lookup written; dry run only. Deployer still NOT FOUND at 07:18 UTC.
