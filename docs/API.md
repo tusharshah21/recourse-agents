@@ -28,7 +28,7 @@ cast send 0x0000000000000000000000000000000000068cDa "associate()" --private-key
 
 Check it: `https://testnet.mirrornode.hedera.com/api/v1/accounts/<your account>/tokens?token.id=0.0.429274` must list the token with `"automatic_association": false`. Then request USDC at https://faucet.circle.com (network Hedera testnet) for your EVM address.
 
-Agents are named `diligence`, `prober`, `shady` (or any address) until their ENS names go live on Sepolia (PLACEHOLDER: `diligence.recourse-agents.eth` and friends).
+In request paths, name an agent by its short name (`diligence`, `prober`, `shady`) or by any address. Their ENS names (`diligence.recourse-agents.eth` and so on) are live on Sepolia and carry their address, ERC-8004 identity and payment preference, but the service does not resolve ENS names in paths yet.
 
 ## Free: what a seller sells
 
