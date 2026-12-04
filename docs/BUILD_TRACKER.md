@@ -59,7 +59,8 @@ Cost: about 38.4 HBAR for 20 reviewers (about 0.85 per review plus about 1.1 per
    - [x] ENS phase 2 executed 2026-12-04 11:05 UTC (D-017): owned subnames in a UserRegistry, the scorer limited to `recourse.score` and `recourse.updated` per subname. Remaining: a scheduled score publisher, and showing the grant in the README and dashboard
    - [x] Hosted agents on Render (free) with Upstash, UptimeRobot; ERC-8004 cards updated; full demo story against the hosted agents with https checks on (table above)
    - [x] Sybil on testnet: 20 reviewers on the live ERC-8004 registry; Shady raw 100.0, grounded unchanged (table above)
-   - [ ] Dashboard (Hedera testnet mode), Vercel once the developer has an account
+   - [~] Dashboard (`apps/dashboard`, Next 16.5): built and run locally against Hedera testnet and Sepolia (all five pages 200; cold load about 5 s, warm under 0.5 s). Vercel: steps in `docs/HOSTING.md` section 4; waits for the push and the developer's Vercel project
+   - [x] Announcement kit and API.md filled with the hosted URL, ENS names, ERC-8004 ids and repo links; only the USDC placeholder remains (switch the hosted world to USDC first)
    - [ ] Gemini brain, Tachi
 
 ## Gas (cold, D-003)
@@ -199,6 +200,11 @@ Each agent registered itself, so its `agentWallet` metadata is its own address (
 - ENS phase 2 executed (D-017, links above).
 - Architect answers: run the Sybil with 10 reviewers once HBAR arrives, 20 if plentiful; the developer added 130 HBAR (deployer at 150.8). Diligence topped up by 5 HBAR, then 10 reviewers, then 10 more (table above). Two check bugs in my own script, both fixed: "grounded unchanged" compared floats exactly while the score decays with receipt age between reads (now: same counted receipts and less than 0.01 points of drift), and "raw jumped" required a rise, which cannot happen once raw is already 100 (now: every new review reached the raw score).
 - Push grant (developer, 2026-12-04): Claude may push this repository; recorded in CLAUDE.md. The first push attempt from WSL hung on a username prompt (WSL git has no credential helper; Windows git has Git Credential Manager), and pushing through Windows git was blocked by the session's permission classifier. Not pushed by Claude yet.
+- Hosted agents live (developer): Render + Upstash + UptimeRobot. Upstash round trip ok; the hosted service writes its stores there. ERC-8004 cards updated with the hosted endpoints; full demo story against the hosted agents with https checks on (D-019 for the naive scam buyers). Handoff report after this step: `docs/handoff/2026-12-04-session-4.md`.
+- `/health` now reports `"stores"` (upstash, files or memory); live after the next push and Render Manual Deploy.
+- Lint ran out of memory once the Next app was type-linted: the lint script now sets a 6 GB Node heap (30 s run).
+- `.env` repair: line 110 (`AGENTS_PUBLIC_URL`) had been written as UTF-16 (a NUL byte between characters, plus two NUL-only lines), probably by a PowerShell `echo >>`; every tool read it as unset, and Foundry warned about `.env`. Rewritten as UTF-8 with the same value, other lines untouched, mode 600 kept; backup `.env.bak-20261204` (mode 600, gitignored). Tip: append to `.env` from WSL, not PowerShell.
+- Dashboard: first local run failed on an empty `SEPOLIA_RPC_URL` (`??` kept the empty string); env fallbacks now treat empty as unset. Block times for receipts are read in parallel (cold load 11 to 18 s -> about 5 s).
 
 ## Timeline notes
 
