@@ -4,7 +4,7 @@
 // (address and agent-endpoint[web]) and refuses a name whose ENS address is not that agent's recorded wallet, so the
 // payee is pinned by ENS and the world config together. Without --execute nothing is paid.
 import { join } from "node:path";
-import { geminiModel, runBrain, type BrainTools } from "@recourse/agents";
+import { geminiModel, runBrain, type BrainTools, type ChatModel } from "@recourse/agents";
 import { need, sepoliaChain } from "@recourse/shared";
 import { readWorld } from "@recourse/shared/world";
 import { BuyerClient, FileIntentStore } from "@recourse/x402-escrow";
@@ -57,7 +57,16 @@ async function main() {
   };
 
   const useGemini = process.argv.includes("--gemini");
-  const model = useGemini ? geminiModel({ apiKey: need(t.env, "GEMINI_API_KEY"), model: need(t.env, "GEMINI_MODEL") }) : null;
+  const gemini = useGemini ? geminiModel({ apiKey: need(t.env, "GEMINI_API_KEY"), model: need(t.env, "GEMINI_MODEL") }) : null;
+  // Time each model step, so slow turns show up next to the tool calls.
+  const model: ChatModel | null = gemini && {
+    async step(transcript) {
+      const t0 = Date.now();
+      const out = await gemini.step(transcript);
+      console.log(`  (model step ${transcript.filter((m) => m.role === "model").length + 1}: ${((Date.now() - t0) / 1000).toFixed(1)} s, ${out.calls.map((c) => c.name).join(", ") || "answer"})`);
+      return out;
+    },
+  };
   console.log(`brain: ${useGemini ? `Gemini (${t.env.GEMINI_MODEL}), deterministic fallback` : "deterministic"}; hosted agents ${publicUrl}`);
   const run = await runBrain(subject, tools, model);
   for (const s of run.steps) console.log(`  ${s.tool}(${JSON.stringify(s.args)}) -> ${JSON.stringify(s.result, (_k, v: unknown) => (typeof v === "bigint" ? v.toString() : v)).slice(0, 220)}`);

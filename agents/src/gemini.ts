@@ -37,10 +37,11 @@ function toContents(transcript: Message[]): Content[] {
   return out;
 }
 
-const retryable = (e: unknown) => /\b(429|500|502|503|504)\b|RESOURCE_EXHAUSTED|UNAVAILABLE|fetch failed/i.test(String((e as Error)?.message ?? e));
+const retryable = (e: unknown) => /\b(429|500|502|503|504)\b|RESOURCE_EXHAUSTED|UNAVAILABLE|fetch failed|abort|timed? ?out/i.test(String((e as Error)?.message ?? e));
 
-export function geminiModel(o: { apiKey: string; model: string; attempts?: number; sleep?: (ms: number) => Promise<void> }): ChatModel {
-  const ai = new GoogleGenAI({ apiKey: o.apiKey });
+export function geminiModel(o: { apiKey: string; model: string; attempts?: number; timeoutMs?: number; sleep?: (ms: number) => Promise<void> }): ChatModel {
+  // A stalled request must end, or the deterministic fallback never runs: 30 s per call, at most 3 attempts.
+  const ai = new GoogleGenAI({ apiKey: o.apiKey, httpOptions: { timeout: o.timeoutMs ?? 30_000 } });
   const sleep = o.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   return {
     async step(transcript) {
@@ -53,7 +54,8 @@ export function geminiModel(o: { apiKey: string; model: string; attempts?: numbe
             config: { tools: [{ functionDeclarations: TOOLS }], temperature: 0 },
           });
           const calls = (res.functionCalls ?? []).map((c) => ({ name: c.name ?? "", args: c.args ?? {} }));
-          return { calls, text: res.text ?? null, raw: res.candidates?.[0]?.content ?? null };
+          // Read the text only when the model calls no tool (the SDK warns when .text skips functionCall parts).
+          return { calls, text: calls.length ? null : (res.text ?? null), raw: res.candidates?.[0]?.content ?? null };
         } catch (e) {
           if (attempt >= (o.attempts ?? 3) || !retryable(e)) throw e;
           await sleep(1000 * 2 ** (attempt - 1));
