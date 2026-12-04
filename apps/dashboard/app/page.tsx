@@ -55,6 +55,11 @@ export default async function AgentsPage() {
                     {e.name}
                   </a>{" "}
                   {e.matches ? <span className="good" title="resolves to this agent's wallet">resolves</span> : <span className="bad">does not resolve</span>}
+                  {e.score && (
+                    <div className="small">
+                      recourse.score <code>{e.score}</code>
+                    </div>
+                  )}
                   {e.updated && <div className="muted small">recourse.updated {e.updated}</div>}
                 </td>
                 <td>

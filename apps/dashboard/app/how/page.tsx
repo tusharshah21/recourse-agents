@@ -44,8 +44,10 @@ export default function HowPage() {
       <h2>Publishing</h2>
       <p>
         Each agent&apos;s ENS name on Sepolia has two score records, <code>recourse.score</code> and <code>recourse.updated</code>, which a separate scorer key
-        may write and ENSv2 Enhanced Access Control limits it to: it cannot touch the address or any other record. The grant is live (see the Agents page);
-        scheduled publishing of the score is not running yet.
+        may write and ENSv2 Enhanced Access Control limits it to: it cannot touch the address or any other record. The grant is live (see the Agents page).
+        The agents service publishes each agent&apos;s grounded score there every 30 minutes, in one transaction and only when a score changed, so any ENS
+        client can read it without trusting this dashboard. The same pass appends new escrow receipts and Diligence P&amp;L lines to Diligence&apos;s HCS
+        ledger on Hedera.
       </p>
     </>
   );

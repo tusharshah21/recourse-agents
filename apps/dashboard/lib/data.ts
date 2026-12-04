@@ -59,6 +59,7 @@ export interface EnsView {
   name: string;
   address: Address | null;
   matches: boolean;
+  score: string | null;
   updated: string | null;
   scorerKeys: Record<string, boolean> | null;
 }
@@ -66,8 +67,9 @@ export interface EnsView {
 async function ensOf(agentName: string, wallet: Address): Promise<EnsView> {
   const name = `${agentName}.${ens.parent}`;
   const ur = { name, ...(ens.universalResolver ? { universalResolverAddress: ens.universalResolver } : {}) };
-  const [address, updated, scorerKeys] = await Promise.all([
+  const [address, score, updated, scorerKeys] = await Promise.all([
     sepolia.getEnsAddress(ur).catch(() => null),
+    sepolia.getEnsText({ ...ur, key: "recourse.score" }).catch(() => null),
     sepolia.getEnsText({ ...ur, key: "recourse.updated" }).catch(() => null),
     ens.resolver && ens.scorer
       ? Promise.all(
@@ -80,7 +82,7 @@ async function ensOf(agentName: string, wallet: Address): Promise<EnsView> {
         ).then((entries): Record<string, boolean> => Object.fromEntries(entries))
       : null,
   ]);
-  return { name, address, matches: !!address && getAddress(address) === getAddress(wallet), updated, scorerKeys };
+  return { name, address, matches: !!address && getAddress(address) === getAddress(wallet), score, updated, scorerKeys };
 }
 
 const scored = () => world().agents.filter((a) => a.role !== "buyer");

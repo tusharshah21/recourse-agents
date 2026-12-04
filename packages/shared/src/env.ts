@@ -31,6 +31,8 @@ const hederaEntityId = z.string().regex(/^0\.0\.\d+$/, "expected a Hedera id lik
 export const envSchema = z.object({
   RECOURSE_MODE: z.enum(["local", "testnet"]).default("local"),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
+  // agents:serve publishes (HCS ledger sync, ENS scores) this often; 0 turns it off.
+  PUBLISH_MINUTES: z.coerce.number().min(0).default(30),
 
   // Hedera testnet (brief 4.1)
   HEDERA_RPC_URL: z.url().default("https://testnet.hashio.io/api"),

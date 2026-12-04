@@ -7,6 +7,7 @@ import { need } from "@recourse/shared";
 import { loadWorld } from "@recourse/shared/world";
 import { startTestnetAgents } from "./testnet/agents";
 import { assertHedera, ROOT, testnet } from "./testnet/common";
+import { publisher } from "./testnet/publish";
 
 async function main() {
   const t = testnet();
@@ -25,6 +26,18 @@ async function main() {
     logLevel: t.env.LOG_LEVEL,
   });
   log.info("hosted agents up", { stores: kv ? "upstash" : "files", endpoints: agents.endpoints });
+  // HCS ledger and ENS scores (testnet:publish): once a minute after start, then every PUBLISH_MINUTES, one pass at a time.
+  if (t.env.PUBLISH_MINUTES > 0) {
+    const publish = publisher(t, world, log.child("publisher"));
+    let running = false;
+    const tick = () => {
+      if (running) return;
+      running = true;
+      void publish(true).finally(() => (running = false));
+    };
+    setTimeout(tick, 60_000);
+    setInterval(tick, t.env.PUBLISH_MINUTES * 60_000);
+  }
   const stop = () => void agents.close().then(() => process.exit(0));
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);

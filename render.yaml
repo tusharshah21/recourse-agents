@@ -33,6 +33,14 @@ services:
         sync: false
       - key: DILIGENCE_PRIVATE_KEY
         sync: false
+      # Publishing (testnet:publish, every PUBLISH_MINUTES): the scorer key may write only recourse.score and
+      # recourse.updated on our ENS names (D-020); the HCS topic comes from RECOURSE_WORLD_JSON's hcsTopic (D-023).
+      - key: PUBLISH_MINUTES
+        value: "30"
+      - key: ENS_APP_RESOLVER_ADDRESS
+        value: "0xff35f5BB04b2a8dE4D555f246cC8FF93874987E6"
+      - key: SCORER_PRIVATE_KEY
+        sync: false
       - key: PROBER_PRIVATE_KEY
         sync: false
       - key: SHADY_PRIVATE_KEY
