@@ -1,5 +1,5 @@
 import { getWorld, short, sybilView } from "../../lib/data";
-import { Addr, ConfigMissing, outcomeText } from "../ui";
+import { Addr, AsOf, ConfigMissing, outcomeText } from "../ui";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,7 @@ export default async function SybilPage() {
   if (!world) return <ConfigMissing />;
   const shady = world.agents.find((a) => a.role === "shady");
   if (!shady) return <p>No Shady in this world.</p>;
-  const { reviews, receipts, score } = await sybilView(shady.address);
+  const { reviews, receipts, score, at } = await sybilView(shady.address);
   const counted = reviews.filter((r) => r.counts).length;
 
   return (
@@ -16,6 +16,7 @@ export default async function SybilPage() {
       <h1>
         Sybil attack on <Addr a={shady.address} /> <span className="badge bad">DEMO ADVERSARY</span>
       </h1>
+      <AsOf at={at} />
       <p className="muted">
         Fresh wallets post 100/100 reviews for Shady on the live ERC-8004 Reputation registry, even tagging them as Recourse receipts with made-up job ids.
         The raw score believes them. The grounded score ignores every review that does not come from the buyer of a real, settled job.

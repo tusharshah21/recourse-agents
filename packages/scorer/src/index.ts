@@ -17,7 +17,7 @@ export interface AgentScore {
   feeBps: number;
 }
 
-interface Snapshot {
+export interface Snapshot {
   at: number;
   book: ScoreBook;
   feedback: FeedbackRow[];
@@ -60,7 +60,11 @@ export class Scorer {
   }
 
   async score(agent: Address): Promise<AgentScore> {
-    const s = await this.snapshot();
+    return this.scoreIn(await this.snapshot(), agent);
+  }
+
+  /** score() against a given snapshot (the dashboard serves a cached one). */
+  scoreIn(s: Snapshot, agent: Address): AgentScore {
     const a = getAddress(agent);
     const raw = rawScore(s.feedback, a);
     return { agent: a, grounded: s.book.scoreOf(a), raw, costToFake: costToFake(a, s.book, raw, s.feeBps, this.params), feeBps: s.feeBps };

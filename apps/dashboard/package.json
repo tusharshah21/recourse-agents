@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "check:no-config": "bash scripts/check-no-config.sh",
+    "test": "vitest run",
     "typecheck": "next typegen && tsc -p tsconfig.json"
   },
   "dependencies": {

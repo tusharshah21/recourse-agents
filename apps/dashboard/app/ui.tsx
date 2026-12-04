@@ -1,5 +1,14 @@
 import type { Address } from "viem";
-import { link, nameOf, short } from "../lib/data";
+import { CACHE_SECONDS, link, nameOf, short } from "../lib/data";
+
+/** When the chain data on this page was read (it is shared by all visitors and refreshed every CACHE_SECONDS). */
+export function AsOf({ at }: { at: number }) {
+  return (
+    <p className="muted small">
+      Chain data as of {new Date(at).toISOString().slice(11, 19)} UTC (refreshed every {CACHE_SECONDS} s).
+    </p>
+  );
+}
 
 /** An address as our agent's name when it is one of ours, linked to HashScan. */
 export function Addr({ a }: { a: Address }) {

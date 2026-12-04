@@ -3,13 +3,16 @@
 // Server-only: no keys, no client chain code.
 import { join } from "node:path";
 import { hashscan, Mirror, worldScorer } from "@recourse/hedera";
-import { explainFeedback, pnl, readJobs, type AgentScore } from "@recourse/scorer";
+import { explainFeedback, pnl, readJobs } from "@recourse/scorer";
 import { hederaChain, sepoliaChain } from "@recourse/shared";
 import { loadWorld, type WorldConfig } from "@recourse/shared/world";
 import { createPublicClient, getAddress, http, keccak256, parseAbi, toHex, type Address } from "viem";
+import { swr } from "./swr";
 
 // An empty variable (as Vercel and shells can leave them) means "use the default", hence `||`, not `??`.
 const env = (key: string, fallback: string) => process.env[key] || fallback;
+// Chain and ENS reads are shared by every request for this long, then refreshed behind the response.
+export const CACHE_SECONDS = Number(env("DASHBOARD_CACHE_SECONDS", "45"));
 
 // Loaded on first request, never at import: a build (or a deploy whose env is not set yet) must not need the config.
 // Pages call getWorld() and render <ConfigMissing /> when it is null.
@@ -60,7 +63,7 @@ export interface EnsView {
   scorerKeys: Record<string, boolean> | null;
 }
 
-export async function ensOf(agentName: string, wallet: Address): Promise<EnsView> {
+async function ensOf(agentName: string, wallet: Address): Promise<EnsView> {
   const name = `${agentName}.${ens.parent}`;
   const ur = { name, ...(ens.universalResolver ? { universalResolverAddress: ens.universalResolver } : {}) };
   const [address, updated, scorerKeys] = await Promise.all([
@@ -80,41 +83,46 @@ export async function ensOf(agentName: string, wallet: Address): Promise<EnsView
   return { name, address, matches: !!address && getAddress(address) === getAddress(wallet), updated, scorerKeys };
 }
 
-export async function scores(): Promise<(AgentScore & { name: string; role: string; erc8004Id: number | null })[]> {
-  return Promise.all(
-    world().agents.filter((a) => a.role !== "buyer").map(async (a) => ({ ...(await chain().scorer.score(a.address)), name: a.name, role: a.role, erc8004Id: a.erc8004Id })),
-  );
-}
+const scored = () => world().agents.filter((a) => a.role !== "buyer");
+const snap = swr(() => chain().scorer.snapshot(), CACHE_SECONDS * 1000);
+const ensAll = swr(async () => Object.fromEntries(await Promise.all(scored().map(async (a) => [a.name, await ensOf(a.name, a.address)] as const))), CACHE_SECONDS * 1000);
+const blockTimes = new Map<bigint, number>();
+const jobs = swr(async () => {
+  const list = (await readJobs(chain().src)).slice(0, 40);
+  const missing = [...new Set(list.map((j) => j.created.block))].filter((b) => !blockTimes.has(b));
+  await Promise.all(missing.map(async (b) => blockTimes.set(b, Number((await chain().reader.getBlock({ blockNumber: b })).timestamp))));
+  return list.map((j) => ({ ...j, at: blockTimes.get(j.created.block)! }));
+}, CACHE_SECONDS * 1000);
 
-export async function snapshot() {
-  return chain().scorer.snapshot();
+/** Every non-buyer agent's scores and ENS view, from one cached snapshot; `at` is when the chain was read. */
+export async function scores() {
+  const [{ value: s, at }, { value: ensViews }] = await Promise.all([snap(), ensAll()]);
+  const rows = scored().map((a) => ({ ...chain().scorer.scoreIn(s, a.address), name: a.name, role: a.role, erc8004Id: a.erc8004Id, ens: ensViews[a.name]! }));
+  return { rows, snap: s, at };
 }
 
 /** Why each review of `agent` counts or not, newest first, next to its grounded receipts. */
 export async function sybilView(agent: Address) {
-  const s = await chain().scorer.snapshot();
+  const { value: s, at } = await snap();
   const a = getAddress(agent);
   const reviews = explainFeedback(s.feedback, s.book.rows)
     .filter((e) => getAddress(e.row.agent) === a)
     .reverse();
   const receipts = s.book.rows.filter((r) => getAddress(r.seller) === a).reverse();
-  return { reviews, receipts, score: await chain().scorer.score(a) };
+  return { reviews, receipts, score: chain().scorer.scoreIn(s, a), at };
 }
 
-const blockTimes = new Map<bigint, number>();
-/** Jobs newest first, with consensus times for the ones shown. */
-export async function feed(limit = 40) {
-  const jobs = (await readJobs(chain().src)).slice(0, limit);
-  const missing = [...new Set(jobs.map((j) => j.created.block))].filter((b) => !blockTimes.has(b));
-  await Promise.all(missing.map(async (b) => blockTimes.set(b, Number((await chain().reader.getBlock({ blockNumber: b })).timestamp))));
-  return jobs.map((j) => ({ ...j, at: blockTimes.get(j.created.block)! }));
+/** The latest 40 jobs, newest first, with consensus times. */
+export async function feed() {
+  const { value, at } = await jobs();
+  return { jobs: value, at };
 }
 
 export async function diligencePnl() {
   const d = world().agents.find((a) => a.role === "diligence");
   if (!d) return null;
-  const s = await chain().scorer.snapshot();
-  return { agent: d, ...pnl(d.address, world().agents.filter((a) => a.demoAgent).map((a) => a.address), s.book.rows) };
+  const { value: s, at } = await snap();
+  return { agent: d, at, ...pnl(d.address, world().agents.filter((a) => a.demoAgent).map((a) => a.address), s.book.rows) };
 }
 
 export const fmt = (units: bigint) => {

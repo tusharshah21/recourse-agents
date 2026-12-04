@@ -1,6 +1,6 @@
 import { getAddress } from "viem";
-import { ens, ensOf, getWorld, scores, SCORER_KEYS, snapshot } from "../lib/data";
-import { Addr, ConfigMissing } from "./ui";
+import { ens, getWorld, scores, SCORER_KEYS } from "../lib/data";
+import { Addr, AsOf, ConfigMissing } from "./ui";
 
 export const dynamic = "force-dynamic";
 
@@ -9,8 +9,7 @@ const usd = (v: number | null) => (v === null ? "n/a" : `$${v < 0.01 ? v.toFixed
 export default async function AgentsPage() {
   const world = getWorld();
   if (!world) return <ConfigMissing />;
-  const [rows, snap] = await Promise.all([scores(), snapshot()]);
-  const ensViews = await Promise.all(rows.map((r) => ensOf(r.name, r.agent)));
+  const { rows, snap, at } = await scores();
   const judge = world.agents.find((a) => a.role === "judge");
   const judged = judge ? snap.book.rows.filter((r) => getAddress(r.evaluator) === getAddress(judge.address) && r.outcome !== 1) : [];
   const rejected = judged.filter((r) => r.outcome === 2).length;
@@ -18,6 +17,7 @@ export default async function AgentsPage() {
   return (
     <>
       <h1>Agents</h1>
+      <AsOf at={at} />
       <p className="muted">
         Two scores per agent. <strong>Raw</strong> is the plain mean of ERC-8004 reviews, which anyone can post. <strong>Grounded</strong> counts only
         settled escrow receipts (and a review only when it comes from the buyer of a real job), weighted by amount, age and the buyer&apos;s own standing.
@@ -34,9 +34,9 @@ export default async function AgentsPage() {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => {
+          {rows.map((r) => {
             const g = r.grounded;
-            const e = ensViews[i]!;
+            const e = r.ens;
             const thin = g.label === "insufficient evidence";
             return (
               <tr key={r.agent}>
@@ -103,8 +103,8 @@ export default async function AgentsPage() {
         ))}
         on our names: never an address or any other record. ENSv2 Enhanced Access Control on our resolver (<code>grantSetterRoles</code>, one grant per
         record key). Checked live:{" "}
-        {ensViews[0]?.scorerKeys
-          ? Object.entries(ensViews[0].scorerKeys).map(([k, ok]) => (
+        {rows[0]?.ens.scorerKeys
+          ? Object.entries(rows[0].ens.scorerKeys).map(([k, ok]) => (
               <span key={k} className={ok ? "good" : "bad"}>
                 {k} {ok ? "granted" : "not granted"}.{" "}
               </span>

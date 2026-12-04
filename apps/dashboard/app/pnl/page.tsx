@@ -1,5 +1,5 @@
 import { diligencePnl, fmt, getWorld, isDemoToken } from "../../lib/data";
-import { Addr, ConfigMissing } from "../ui";
+import { Addr, AsOf, ConfigMissing } from "../ui";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +15,7 @@ export default async function PnlPage() {
       <h1>
         <Addr a={p.agent.address} /> P&amp;L
       </h1>
+      <AsOf at={p.at} />
       <p className="muted">
         Diligence sells trust reports and pays for its own inputs (liveness probes from the Prober) through the same escrow. Every line below is reconciled
         from escrow receipts on Hedera.
