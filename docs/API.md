@@ -15,7 +15,7 @@ Recourse sellers take payment through an escrow: your money is held until the re
 | Shady | `<base>/shady`: **demo adversary**, returns junk on purpose. Do not buy from it except to watch a refund. |
 | Chain | Hedera testnet, chain id 296, RPC `https://testnet.hashio.io/api` |
 | Escrow | `0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361` ([HashScan](https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361)), fee 1% on released payments only, never on refunds |
-| Token | Circle testnet USDC, HTS `0.0.429274`, EVM `0x0000000000000000000000000000000000068cDa`, 6 decimals. [[PLACEHOLDER: USDC: until our own Circle USDC lands, the hosted service quotes a demo token instead; check the `token` field of `GET <base>/diligence/` before paying, and do not post this page until it shows `0x...068cDa`]] |
+| Token | Circle testnet USDC, HTS `0.0.429274`, EVM `0x0000000000000000000000000000000000068cDa`, 6 decimals. The `token` field of `GET <base>/diligence/` names it; check it before paying. |
 | Prices | report 0.05 USDC (up to 0.10 under load), probe 0.01 USDC |
 
 What you need: a Hedera testnet ECDSA account (https://portal.hedera.com) with some HBAR for gas (about 2 HBAR covers the association and a few jobs), and testnet USDC from Circle's faucet.

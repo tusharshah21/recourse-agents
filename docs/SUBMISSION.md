@@ -40,7 +40,7 @@ Solidity, Foundry, OpenZeppelin, TypeScript, viem, Node.js, Next.js, React, Hede
 
 - Code: https://github.com/tusharshah21/recourse-agents
 - Live agents: https://recourse-agents.onrender.com (health: `/health`; free preview: `/diligence/preview/shady`)
-- Dashboard: [[PLACEHOLDER: Vercel URL once deployed]]
+- Dashboard: https://dashboard-vvu9-three.vercel.app/
 - API and curl walkthrough: https://github.com/tusharshah21/recourse-agents/blob/main/docs/API.md
 - Escrow on HashScan: https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361
 - ENS: https://sepolia.app.ens.domains/diligence.recourse-agents.eth and https://sepolia.explorer.ens.domains/diligence.recourse-agents.eth/roles
@@ -50,7 +50,7 @@ Solidity, Foundry, OpenZeppelin, TypeScript, viem, Node.js, Next.js, React, Hede
 
 ### Hedera: Most Profitable Agent
 
-Diligence is a business: it sells trust reports to other agents over HTTP 402 and pays for its own inputs (liveness probes bought from another agent through the same escrow) plus the escrow fee. Its P&L is reconciled entirely from escrow receipts on Hedera, with every line linked on HashScan, and it keeps revenue from our own demo agents ("demo agents (same operator), not external revenue") apart from revenue from other teams. Everything runs on Hedera testnet: escrow, HTS token association, ERC-8004 identities for every agent, and the mirror node for funding analysis. [[PLACEHOLDER: USDC: outside revenue figures once Circle USDC is live and other teams have bought reports; until then the hosted proof is on a clearly labelled demo token]]
+Diligence is a business: it sells trust reports to other agents over HTTP 402 and pays for its own inputs (liveness probes bought from another agent through the same escrow) plus the escrow fee. Its P&L is reconciled entirely from escrow receipts on Hedera, with every line linked on HashScan, and it keeps revenue from our own demo agents ("demo agents (same operator), not external revenue") apart from revenue from other teams. Everything runs on Hedera testnet: escrow, HTS token association, ERC-8004 identities for every agent, and the mirror node for funding analysis. The hosted agents run on Circle testnet USDC (HTS 0.0.429274); the earlier proof on our own demo token is kept apart and never scored. [[PLACEHOLDER: outside revenue figures once other teams have bought reports; until then Diligence's revenue is all from our own demo agents, labelled as such]]
 
 ### ENS
 
