@@ -9,7 +9,7 @@ import { DEMO_TOKEN, AGENT_ROLES, assertHedera, banner, EXECUTE, hbar, link, ROO
 import { associateAccount, associateEscrow, associationOf, deploy, sendHbar, waitReceivable } from "./hts";
 
 const AGENT_HBAR = "5";
-const MIN_AGENT_TINYBARS = 2n * 10n ** 8n;
+const MIN_AGENT_TINYBARS = 4n * 10n ** 8n; // a hosted demo run costs an agent up to about 1 HBAR in gas
 const USDC_GRANTS: Partial<Record<(typeof AGENT_ROLES)[number], bigint>> = { BUYER: 2_000_000n, DILIGENCE: 500_000n };
 
 async function main() {

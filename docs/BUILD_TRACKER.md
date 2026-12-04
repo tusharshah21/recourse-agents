@@ -21,6 +21,17 @@ Single source of truth for status. Spec: `docs/pre-event/PROJECT_BRIEF.md`. Deci
 | 09:17 testnet:demo, run 2 | Shady scams two buyers at once; the verifier rejects both, both refunded | buyer: [createJob](https://hashscan.io/testnet/transaction/0x906cbbb4b50b7b35885c63ad44d0ab13d360cdc9998bffda4a56da2823dbf430), [reject](https://hashscan.io/testnet/transaction/0x4c79c532e43adede6175ce5b127ece3e7de21e88d5b83f75e7a89f6a99f96bdd); Diligence's wallet: [createJob](https://hashscan.io/testnet/transaction/0xf60429f886d7515ab699b30079285318e1938c44afa376a220db120924722bb3), [reject](https://hashscan.io/testnet/transaction/0xa7f2770167e2ce6702e1c7651725a46cd7483ba735873914546c2704e872ce36) |
 | 09:17 testnet:demo, run 2 | Third buyer refused by min-grounded-score before paying (Shady grounded 32.5, low; nothing on chain by design) | output only |
 
+## Hedera testnet proof on Circle USDC (HTS 0.0.429274; the scored token from now on)
+
+Circle's faucet delivered 20 USDC to the deployer at 15:22:23 UTC (sender 0.0.11920, EVM `0x0000000000000000000000000000000000002e90`, now in `SCORER_IGNORE_FUNDERS` and the world's `ignoreFunders`), after the explicit association (D-014, D-022).
+
+| Run (UTC) | Step | Links |
+|---|---|---|
+| 15:39 testnet:bootstrap | +5 HBAR to each agent (top-up threshold raised to 4 HBAR), 2 USDC to the buyer, 0.5 USDC to Diligence; world rewritten with USDC and the faucet ignore list | [buyer USDC](https://hashscan.io/testnet/transaction/0xa20c7a279ab88e91d4056cb9e3b5a151605cc9139b0cc6ea2e0c457dbc8fb0dd), [Diligence USDC](https://hashscan.io/testnet/transaction/0xdb40672c17e4c41035ea8977699d2e7c32aac29c05bd9613a5e5d8c6ebd12af1) |
+| 15:43 first-proof | Happy path: createJob, submitDelivery, release (Receipt Released, 0.01 USDC, fee 0.0001) | [createJob](https://hashscan.io/testnet/transaction/0xd79059632a50dd992b7951b0d8aa369f5a0a5289bba750356c92ba0edb6e5241), [submitDelivery](https://hashscan.io/testnet/transaction/0xe37642f1b9efa98a01683e9cfc534da49bceb8c4ad40398a97ae63a8fccd2d23), [release](https://hashscan.io/testnet/transaction/0xc3f8ffb333768781927f391aee94aa2444550962ae05840a8aeaf048716a867f) |
+| 15:44 first-proof | Refund: no delivery, claimRefund after the deadline (Receipt RefundedNoDelivery, no fee) | [createJob](https://hashscan.io/testnet/transaction/0xa467741b8f7b6a5e3adeb9eb500284d1fdedddac931a5d7e2d2dededa1ce552f), [claimRefund](https://hashscan.io/testnet/transaction/0x01032f5409cc2e3b98cef63fbd78a98f33a348538337bfe90e632d2d1880f0cd) |
+| next | Hosted demo on USDC, after Render's `RECOURSE_WORLD_JSON` is switched to the USDC world (`pnpm testnet:world-json`, no flag) | pending |
+
 ## Hosted agents: public end-to-end proof (https://recourse-agents.onrender.com, https checks on, no Q20; demo token, D-012)
 
 Render free plan, Upstash stores (confirmed: after the runs Upstash holds `diligence:deliveries` 2, `diligence:intents` 2, `prober:deliveries` 2, `shady:deliveries` 2), UptimeRobot on `/health` every 5 minutes (developer). Upstash round trip from local (write, read, delete a throwaway key): ok.
