@@ -55,10 +55,34 @@ contract RecourseEscrowInvariantTest is Test {
         assertEq(usd.balanceOf(address(escrow)), openTotal, "escrow holds exactly the open jobs");
     }
 
-    /// Coverage guard: a run that funded several jobs must also have settled some, or the
-    /// invariants above would hold vacuously.
-    function afterInvariant() public view {
-        if (handler.jobCount() >= 5) assertGt(handler.settled(), 0, "no job was ever settled");
+    /// Coverage guard: the invariants above would hold vacuously if the handler's settle actions never succeeded, so
+    /// each path (release, claimRefund, claimPayment, reject) must settle a job here. This replaces a per-run
+    /// `afterInvariant` guard (jobs >= 5 implies settled > 0): one random create-only run broke it, and Foundry's
+    /// shrinking then replayed it on every run, though no contract was wrong (D-013 session notes).
+    function test_handlerCanSettleEveryWay() public {
+        uint256 actorSeeds = 10; // more than the handler's actors, so every actor gets a turn
+        // 1. release (buyer, or the evaluator after delivery)
+        handler.create(0, 1e6, 1 days, 1 days);
+        handler.deliver(0);
+        for (uint256 a = 0; a < actorSeeds; a++) handler.release(0, a);
+        assertEq(handler.settled(), 1, "release settles");
+        // 2. claimRefund: no delivery, deadline passed (anyone)
+        handler.create(1, 1e6, 1 hours, 1 days);
+        handler.warp(2 hours);
+        handler.claimRefund(1, 0);
+        assertEq(handler.settled(), 2, "claimRefund settles");
+        // 3. claimPayment: delivered, review window passed (anyone)
+        handler.create(2, 1e6, 1 days, 1 hours);
+        handler.deliver(2);
+        handler.warp(2 hours);
+        handler.claimPayment(2, 0);
+        assertEq(handler.settled(), 3, "claimPayment settles");
+        // 4. reject: delivered, inside the window (only the evaluator succeeds)
+        handler.create(0, 1e6, 1 days, 1 days);
+        handler.deliver(3);
+        for (uint256 a = 0; a < actorSeeds; a++) handler.reject(3, a);
+        assertEq(handler.settled(), 4, "reject settles");
+        assertEq(handler.illegalReject(), 0, "only the evaluator rejected");
     }
 
     /// A terminal state never changes; fees are never charged on refunds; only legal transitions succeed.
