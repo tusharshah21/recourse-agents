@@ -1,0 +1,8 @@
+packages:
+  - packages/*
+  - agents/*
+  - apps/*
+  - scripts
+
+onlyBuiltDependencies:
+  - esbuild
