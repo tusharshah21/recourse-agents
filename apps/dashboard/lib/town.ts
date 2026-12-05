@@ -43,6 +43,19 @@ export const REFUSED_BUYER_LABEL = "demo buyer 3 (minimum score set)";
  */
 export const PLACES_ON = process.env.NEXT_PUBLIC_TOWN_PLACES !== "off";
 
+/** Full-screen town (PLACES_ON): height of the bar above the map (Places, replay label, Replay/Live, full screen). */
+export const TOP_BAR = 44;
+
+/**
+ * Where the 20 x 13-tile map (320 x 208 art pixels) sits in a vw x vh viewport: the largest whole zoom k (screen px
+ * per art pixel, so the pixels stay crisp) at which it fits under the top bar, and its top-left corner, centred.
+ * Shared by the scene (camera) and React (the overlays over the map), so both agree to the pixel.
+ */
+export function townLayout(vw: number, vh: number) {
+  const k = Math.max(2, Math.floor(Math.min(vw / 320, (vh - TOP_BAR) / 208)));
+  return { k, ox: Math.floor((vw - 320 * k) / 2), oy: TOP_BAR + Math.max(0, Math.floor((vh - TOP_BAR - 208 * k) / 2)) };
+}
+
 /** The pages as buildings in the town, by route; x is the building's centre in tiles (the map is 20 wide). */
 export const PLACES = {
   pnl: { building: "Bank", title: "Diligence P&L", x: 2.5 },

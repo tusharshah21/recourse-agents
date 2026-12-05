@@ -1,7 +1,7 @@
 import { defaultParams, type Classified, type ExplainedFeedback, type JobView } from "@recourse/scorer";
 import type { Address, Hex } from "viem";
 import { describe, expect, it } from "vitest";
-import { cardEnsName, replayPlan, townEvents, townRefusals, townStart, type TownAgent, type TownEvent } from "../lib/town";
+import { cardEnsName, replayPlan, townEvents, townLayout, townRefusals, townStart, type TownAgent, type TownEvent } from "../lib/town";
 
 const A = (n: number): Address => `0x${n.toString(16).padStart(40, "0")}`;
 const H = (n: number): Hex => `0x${n.toString(16).padStart(64, "0")}`;
@@ -125,5 +125,25 @@ describe("cardEnsName (ENSIP-25, the registry half)", () => {
     expect(cardEnsName(uri({ name: "shady.recourse-agents.eth", services: [] }))).toBeNull();
     expect(cardEnsName("https://example.com/card.json")).toBeNull();
     expect(cardEnsName("data:application/json;base64,bm90IGpzb24=")).toBeNull();
+  });
+});
+
+describe("townLayout (full-screen town)", () => {
+  it("picks the largest whole zoom that fits under the top bar, and centres the map", () => {
+    const sizes: [number, number, number][] = [
+      [1920, 1080, 4],
+      [1366, 768, 3],
+      [1536, 864, 3],
+      [2560, 1440, 6],
+      [1280, 720, 3],
+    ];
+    for (const [vw, vh, k] of sizes) {
+      const l = townLayout(vw, vh);
+      expect(l.k, `${vw}x${vh}`).toBe(k);
+      expect(l.ox + 320 * k).toBeLessThanOrEqual(vw);
+      expect(l.oy).toBeGreaterThanOrEqual(44);
+      expect(l.oy + 208 * k).toBeLessThanOrEqual(vh);
+      expect(Math.abs(vw - 320 * k - 2 * l.ox)).toBeLessThanOrEqual(1);
+    }
   });
 });

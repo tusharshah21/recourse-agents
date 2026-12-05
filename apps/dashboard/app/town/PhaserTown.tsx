@@ -15,14 +15,16 @@ export default function PhaserTown() {
   useEffect(() => {
     if (!parent.current) return;
     current?.destroy(true);
+    // PLACES_ON: the canvas fills the viewport (RESIZE) and PlacesScene zooms its camera by whole pixels per art pixel.
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: parent.current,
-      width: WIDTH,
-      height: HEIGHT,
+      width: PLACES_ON ? window.innerWidth : WIDTH,
+      height: PLACES_ON ? window.innerHeight : HEIGHT,
       pixelArt: true,
+      ...(PLACES_ON ? { roundPixels: true } : {}),
       backgroundColor: "#4f8a3a",
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER },
+      scale: PLACES_ON ? { mode: Phaser.Scale.RESIZE } : { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER },
       scene: [PLACES_ON ? PlacesScene : TownScene],
     });
     current = game;
@@ -32,5 +34,5 @@ export default function PhaserTown() {
       if (current === game) current = null;
     };
   }, []);
-  return <div ref={parent} className="town-canvas" />;
+  return <div ref={parent} className={PLACES_ON ? "town-canvas full" : "town-canvas"} />;
 }

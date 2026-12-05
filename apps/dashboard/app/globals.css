@@ -135,3 +135,14 @@ html.embed main { padding-top: 0.5rem; }
 .log-pick { all: unset; cursor: pointer; }
 .log-pick:hover { color: var(--text); text-decoration: underline; }
 .log-pick:focus-visible { outline: 2px solid var(--warn); }
+
+/* Full-screen town (PLACES_ON): the canvas fills the viewport; everything else floats over it. */
+body:has(.home.full) { overflow: hidden; }
+main:has(.home.full) { padding: 0; }
+.town-canvas.full { position: fixed; inset: 0; }
+.home.full .town-stage { position: fixed; border: 0; box-shadow: none; background: none; pointer-events: none; }
+.home.full .town-stage > * { pointer-events: auto; }
+.top-bar { position: fixed; top: 0; left: 0; right: 0; height: 44px; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0 0.8rem; background: rgba(11, 13, 17, 0.85); border-bottom: 2px solid #000; z-index: 30; font-size: 0.95rem; white-space: nowrap; }
+.bar-right { display: inline-flex; align-items: center; gap: 0.6rem; }
+.fs { font: 600 0.85rem var(--mono); padding: 0.15rem 0.6rem; background: none; color: var(--muted); border: 2px solid var(--line); border-radius: 0.3rem; cursor: pointer; }
+.fs:hover, .fs:focus-visible { color: var(--text); border-color: var(--warn); outline: none; }

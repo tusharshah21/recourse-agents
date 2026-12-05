@@ -6,7 +6,7 @@
 // replayPlan); `?live`, only new events; `?replay=N`, the last N events (the old /town?replay=N links).
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { OPERATOR_BUYER_LABEL, PLACES, PLACES_ON, REFUSED_BUYER_LABEL, townStart, type Place, type ReplaySegment, type Standing, type TownAgent, type TownData, type TownEvent } from "../../lib/town";
+import { OPERATOR_BUYER_LABEL, PLACES, PLACES_ON, REFUSED_BUYER_LABEL, townLayout, townStart, type Place, type ReplaySegment, type Standing, type TownAgent, type TownData, type TownEvent } from "../../lib/town";
 import { Ensip25Tag } from "../ensip25";
 import { EventBus, type Selection } from "./EventBus";
 
@@ -99,12 +99,21 @@ export function Town({ place = null }: { place?: Place | null }) {
   const [error, setError] = useState<string | null>(null);
   const [k, setK] = useState(3);
   const [margin, setMargin] = useState(0); // px beside the stage, where the event log sits when it fits
+  const [pos, setPos] = useState({ ox: 0, oy: 0 }); // PLACES_ON: where the map sits in the full-screen canvas
   const startRef = useRef<() => void>(() => {});
   const introDone = useRef(false);
 
   // Stage size: the largest whole multiple of the art that fits the window (crisp pixels), at least 2x.
   useEffect(() => {
     const fit = () => {
+      if (PLACES_ON) {
+        // Full screen: the same layout the scene's camera uses, so the overlays sit exactly over the map.
+        const l = townLayout(window.innerWidth, window.innerHeight);
+        setK(l.k);
+        setPos({ ox: l.ox, oy: l.oy });
+        setMargin(l.ox - 24);
+        return;
+      }
       const next = Math.max(2, Math.min(6, Math.floor(Math.min((window.innerWidth - 32) / ART.w, (window.innerHeight - RESERVED) / ART.h))));
       setK(next);
       setMargin((window.innerWidth - ART.w * next) / 2 - 24);
@@ -272,8 +281,9 @@ export function Town({ place = null }: { place?: Place | null }) {
   const pct = Math.round((0.1 + 0.45 * progress + (data ? 0.45 : 0)) * 100);
 
   return (
-    <div className={PLACES_ON ? "home places" : "home"}>
-      <div className="mode-bar" style={{ width: ART.w * k }}>
+    <div className={PLACES_ON ? "home places full" : "home"}>
+      {PLACES_ON && <PhaserTown />}
+      <div className={PLACES_ON ? "top-bar" : "mode-bar"} style={PLACES_ON ? undefined : { width: ART.w * k }}>
         {PLACES_ON && <PlacesMenu visit={visit} />}
         {mode?.kind === "live" ? (
           <span>
@@ -291,18 +301,21 @@ export function Town({ place = null }: { place?: Place | null }) {
                   : "latest demo run"}
           </span>
         )}
-        <span className="toggle" role="group" aria-label="Mode">
-          <a href="/" aria-current={mode?.kind !== "live" ? "true" : undefined}>
-            Replay
-          </a>
-          <a href="/?live" aria-current={mode?.kind === "live" ? "true" : undefined}>
-            Live
-          </a>
+        <span className="bar-right">
+          <span className="toggle" role="group" aria-label="Mode">
+            <a href="/" aria-current={mode?.kind !== "live" ? "true" : undefined}>
+              Replay
+            </a>
+            <a href="/?live" aria-current={mode?.kind === "live" ? "true" : undefined}>
+              Live
+            </a>
+          </span>
+          {PLACES_ON && <FullscreenButton />}
         </span>
       </div>
 
-      <div className="town-stage" style={stage}>
-        <PhaserTown />
+      <div className="town-stage" style={PLACES_ON ? { ...stage, left: pos.ox, top: pos.oy } : stage}>
+        {!PLACES_ON && <PhaserTown />}
         {started && !intro && (
           <p className={`town-caption ${caption?.tone ?? ""}`}>
             {caption?.text ?? "Ready."}{" "}
@@ -407,6 +420,27 @@ export function Town({ place = null }: { place?: Place | null }) {
       {selected && data && <SidePanel sel={selected} data={data} onClose={() => setSelected(null)} />}
       {panel && <PlacePanel place={panel} onClose={closePanel} />}
     </div>
+  );
+}
+
+// Browser full screen for the whole page (for recording); "f" toggles it too, except while typing.
+const toggleFullscreen = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined);
+
+function FullscreenButton() {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "f" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      toggleFullscreen();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  return (
+    <button type="button" className="fs" onClick={toggleFullscreen} title="Full screen (f)">
+      Full screen (f)
+    </button>
   );
 }
 

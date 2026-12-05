@@ -3,7 +3,7 @@
 // open and walks off once it settles, so jobs that overlap in time stand in the town together. A marker follows the
 // character the caption is about. Five Kenney buildings with an emblem each open the pages as in-game panels.
 import * as Phaser from "phaser";
-import { OPERATOR_BUYER_LABEL, PLACES, REFUSED_BUYER_LABEL, type Place, type TownEvent } from "../../../lib/town";
+import { OPERATOR_BUYER_LABEL, PLACES, REFUSED_BUYER_LABEL, townLayout, type Place, type TownEvent } from "../../../lib/town";
 import { EventBus, type TownCast } from "../EventBus";
 import { type Actor, F, FONT, type Pt, S, T, TownScene, WIDTH } from "./TownScene";
 
@@ -20,6 +20,15 @@ const SLOTS = [
 ];
 const BUYER_FRAMES = [85, 88, 98, 99, 100, 86, 87]; // one per buyer wallet, in order of first appearance
 const GUIDE = { frame: 109, home: { x: 11.2 * T, y: 10.6 * T } };
+const ROAD = [13, 37] as const; // the square's top and bottom edge tiles: a two-tile dirt road with grass borders
+const GRASS = [0, 0, 0, 0, 1, 2]; // plain, tufts, flowers
+const TREES = [3, 4, 16, 27, 28];
+/** A stable pseudo-random number in [0, 1) per tile, so the scenery is the same tile for tile after a resize. */
+const hash = (x: number, y: number, salt: number) => {
+  let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(salt, 2246822519)) | 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+};
 
 // Buildings: [column, row, frame] tiles of Kenney Tiny Town, the door [column, row, shut, open], the emblem's row.
 const BUILDINGS: { place: Place; top: number; tiles: [number, number, number][]; door: [number, number, number, number] }[] = [
@@ -70,10 +79,9 @@ export class PlacesScene extends TownScene {
   protected override trees: Pt[] = [
     { x: 0, y: 1 },
     { x: 0, y: 4 },
-    { x: 0, y: 7 },
     { x: 19, y: 1 },
     { x: 19, y: 4 },
-    { x: 19, y: 7 },
+    { x: 0, y: 9 },
     { x: 19, y: 11 },
     { x: 0, y: 12 },
   ];
@@ -107,7 +115,101 @@ export class PlacesScene extends TownScene {
       }),
     ];
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => offs.forEach((f) => f()));
+    this.road();
+    this.pondTexture();
+    this.fit();
+    this.drawScenery();
+    // A resize moves the camera at once (the overlays follow in React) and redraws the scenery once it settles.
+    this.scale.on(Phaser.Scale.Events.RESIZE, () => {
+      this.fit();
+      this.sceneryTimer?.remove();
+      this.sceneryTimer = this.time.delayedCall(150, () => this.drawScenery());
+    });
     super.create(); // last: it emits "ready", and React may start playing at once
+  }
+
+  // ---- the full-screen world: integer zoom, the map placed as townLayout says, scenery to the edges ----
+
+  private scenery: Phaser.GameObjects.Layer | null = null;
+  private sceneryTimer: Phaser.Time.TimerEvent | null = null;
+
+  /** Camera: zoom k/S (k screen px per art pixel), origin top-left, so world (0, 0) lands on the map's corner. */
+  private fit() {
+    const { k, ox, oy } = townLayout(this.scale.width, this.scale.height);
+    const z = k / S;
+    this.cameras.main.setOrigin(0, 0).setZoom(z).setScroll(-ox / z, -oy / z);
+  }
+
+  /** The road the buyers walk in on, rows 6 and 7, from the map's edges into the square (scenery carries it on). */
+  private road() {
+    for (let x = 0; x < 20; x++) {
+      if (x >= 7 && x <= 12) continue;
+      this.tile("town", ROAD[0], x * T + T / 2, 6 * T + T / 2, 0);
+      this.tile("town", ROAD[1], x * T + T / 2, 7 * T + T / 2, 0);
+    }
+    // Open the square's sides where the road joins it.
+    for (const x of [7, 12]) {
+      this.tile("town", ROAD[0], x * T + T / 2, 6 * T + T / 2, 0);
+      this.tile("town", 25, x * T + T / 2, 7 * T + T / 2, 0);
+    }
+  }
+
+  /** Tiny Town has no water tiles: a 2 x 2-tile pond rasterised on the same 16 px art grid. */
+  private pondTexture() {
+    if (this.textures.exists("pond")) return;
+    const g = this.add.graphics();
+    for (let j = 0; j < 32; j++)
+      for (let i = 0; i < 32; i++) {
+        const d = ((i + 0.5 - 16) / 14.5) ** 2 + ((j + 0.5 - 16) / 11.5) ** 2;
+        if (d > 1.15) continue;
+        const c = d > 1 ? 0x2b3a4a : d > 0.78 ? 0x1c7ed6 : (i + 2 * j) % 11 === 0 && d < 0.5 ? 0xa5d8ff : 0x4dabf7;
+        g.fillStyle(c).fillRect(i * S, j * S, S, S);
+      }
+    g.generateTexture("pond", 32 * S, 32 * S);
+    g.destroy();
+  }
+
+  /** Decoration only, the same for the same tile every time: grass, flowers, trees, bushes, fences, ponds. */
+  private drawScenery() {
+    this.scenery?.destroy();
+    const layer = this.add.layer().setDepth(-1);
+    this.scenery = layer;
+    // The visible tiles, from the layout (camera.worldView only updates at the next render).
+    const { k, ox, oy } = townLayout(this.scale.width, this.scale.height);
+    const px = 16 * k; // screen px per tile
+    const x0 = Math.floor(-ox / px) - 1;
+    const y0 = Math.floor(-oy / px) - 1;
+    const x1 = Math.ceil((this.scale.width - ox) / px);
+    const y1 = Math.ceil((this.scale.height - oy) / px);
+    const inMap = (x: number, y: number) => x >= 0 && x < 20 && y >= 0 && y < 13;
+    const isRoad = (y: number) => y === 6 || y === 7;
+    const taken = new Set<string>();
+    const free = (x: number, y: number) => !inMap(x, y) && !isRoad(y) && !taken.has(`${x},${y}`) && x <= x1 && y <= y1;
+    const put = (frame: number, x: number, y: number) => {
+      layer.add(this.add.sprite(x * T + T / 2, y * T + T / 2, "town", frame).setScale(S));
+    };
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        if (inMap(x, y)) continue;
+        if (isRoad(y)) {
+          put(ROAD[y - 6]!, x, y);
+          continue;
+        }
+        put(GRASS[Math.floor(hash(x, y, 1) * GRASS.length)]!, x, y);
+      }
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        if (!free(x, y)) continue;
+        const h = hash(x, y, 2);
+        if (h < 0.035 && free(x + 1, y) && free(x, y + 1) && free(x + 1, y + 1)) {
+          layer.add(this.add.image((x + 1) * T, (y + 1) * T, "pond"));
+          [`${x},${y}`, `${x + 1},${y}`, `${x},${y + 1}`, `${x + 1},${y + 1}`].forEach((k) => taken.add(k));
+        } else if (h < 0.075 && free(x + 1, y) && free(x + 2, y)) {
+          [80, 81, 82].forEach((f, i) => (put(f, x + i, y), taken.add(`${x + i},${y}`)));
+        } else if (h < 0.24) put(TREES[Math.floor(hash(x, y, 3) * TREES.length)]!, x, y);
+        else if (h < 0.3) put(5, x, y);
+        else if (h < 0.32) put(29, x, y);
+      }
   }
 
   override update(time: number) {
@@ -217,7 +319,7 @@ export class PlacesScene extends TownScene {
     const sprite = this.add.sprite(0, 0, "dungeon", frame).setScale(S);
     const tag = this.add.text(0, 0.8 * T, name, { ...FONT, fontSize: "11px" }).setOrigin(0.5);
     const box = this.add.container(start.x, start.y, [sprite, tag]).setDepth(5);
-    if (!arriving || below) {
+    if (!arriving || below || start.x < 0 || start.x > WIDTH) {
       box.setAlpha(0);
       this.tweens.add({ targets: box, alpha: 1, duration: 300 });
     }
@@ -252,7 +354,7 @@ export class PlacesScene extends TownScene {
   private leave(w: Walker) {
     if (this.walkers.get(w.key) === w) this.walkers.delete(w.key);
     const to = w.home ?? { x: w.box.x < WIDTH / 2 ? -0.8 * T : WIDTH + 0.8 * T, y: w.box.y };
-    void this.walk(w, to).then(() => (w.home ? this.tweens.add({ targets: w.box, alpha: 0, duration: 250, onComplete: () => w.box.destroy() }) : w.box.destroy()));
+    void this.walk(w, to).then(() => this.tweens.add({ targets: w.box, alpha: 0, duration: 250, onComplete: () => w.box.destroy() }));
   }
 
   /** The base animations find the buyer through where(): during a job event that is this job's character. */
