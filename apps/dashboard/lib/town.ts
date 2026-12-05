@@ -37,10 +37,11 @@ export const OPERATOR_BUYER_LABEL = "naive demo buyer 2 (operator wallet)";
 export const REFUSED_BUYER_LABEL = "demo buyer 3 (minimum score set)";
 
 /**
- * Feature flag: the town with one character per job and the pages as buildings. Off keeps the earlier home page and
- * the standalone pages under "Under the hood". ponytail: build-time (NEXT_PUBLIC_ is inlined); redeploy to flip.
+ * Feature flag, on by default: the town with one character per job and the pages as buildings. NEXT_PUBLIC_TOWN_PLACES=off
+ * restores the earlier home page and the standalone pages under "Under the hood". ponytail: build-time (NEXT_PUBLIC_ is
+ * inlined), so flipping it needs a redeploy.
  */
-export const PLACES_ON = (process.env.NEXT_PUBLIC_TOWN_PLACES ?? "off") === "on";
+export const PLACES_ON = process.env.NEXT_PUBLIC_TOWN_PLACES !== "off";
 
 /** The pages as buildings in the town, by route; x is the building's centre in tiles (the map is 20 wide). */
 export const PLACES = {
