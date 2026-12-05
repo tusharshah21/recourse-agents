@@ -157,6 +157,16 @@ describe("escrow payments on anvil", () => {
     await seller.close();
   });
 
+  it("one wallet buying twice at once funds both jobs (its approves do not overwrite each other)", async () => {
+    const seller = await startSeller();
+    const buyer = buyerFor(seller);
+    const [a, b] = await Promise.all([buyer.buy(`${seller.url}/check/${target()}`, "prober.local"), buyer.buy(`${seller.url}/check/${target()}`, "prober.local")]);
+    expect([a.status, b.status], `${a.reason ?? ""} ${b.reason ?? ""}`).toEqual(["released", "released"]);
+    expect(a.intent?.jobId).not.toBe(b.intent?.jobId);
+    expect(seller.calls()).toBe(2);
+    await seller.close();
+  });
+
   it("a retried purchase finds its own job and never pays twice", async () => {
     const seller = await startSeller();
     let failPaid = true;

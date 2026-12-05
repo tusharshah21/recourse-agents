@@ -54,6 +54,8 @@ type Fetched =
   | { kind: "failed"; status: number; reason: string };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** The funding step in progress per buyer address (see BuyerClient.fund). */
+const funding = new Map<string, Promise<unknown>>();
 
 export class BuyerClient {
   private readonly fetch: typeof fetch;
@@ -169,8 +171,19 @@ export class BuyerClient {
     };
   }
 
-  /** Fund the intent's job unless the chain already has it (the retry case). */
-  private async fund(intent: PurchaseIntent): Promise<void> {
+  /**
+   * Fund the intent's job unless the chain already has it (the retry case). One wallet funds one job at a time:
+   * approve sets the allowance rather than adding to it, so two purchases funding at once would leave the second
+   * createJob short. ponytail: per process; two processes sharing a key would still race (we never do that).
+   */
+  private fund(intent: PurchaseIntent): Promise<void> {
+    const key = this.address.toLowerCase();
+    const run = (funding.get(key) ?? Promise.resolve()).then(() => this.fundNow(intent));
+    funding.set(key, run.catch(() => undefined));
+    return run;
+  }
+
+  private async fundNow(intent: PurchaseIntent): Promise<void> {
     const r = intent.requirement;
     const existing = await readJob(this.cfg.reader, r.escrow, intent.jobId);
     if (existing.status !== Status.None) {
