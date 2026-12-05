@@ -82,6 +82,12 @@ th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
 .stall-raw span { display: inline-block; animation: flash 0.9s ease-out; }
 .tag { font-size: 0.7em; border: 1px solid currentColor; border-radius: 0.2rem; padding: 0 0.2rem; margin-left: 0.3rem; vertical-align: middle; text-transform: uppercase; }
 @keyframes flash { 0% { transform: scale(1.25); color: #fff; } 100% { transform: scale(1); } }
+/* Reduced motion: the score change shows as a colour change only, and the LIVE dot stops blinking. */
+@keyframes flash-still { 0% { color: #fff; } }
+@media (prefers-reduced-motion: reduce) {
+  .stall-grounded b, .stall-raw span { animation-name: flash-still; }
+  .pill.live::before { animation: none; }
+}
 @media (max-width: 1000px) { .ens-parent { display: none; } }
 .town-loading, .town-intro { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 1.5rem; background: rgba(11, 13, 17, 0.94); }
 .town-loading h1 { font-size: clamp(2rem, 5vw, 3.5rem); margin: 0; }

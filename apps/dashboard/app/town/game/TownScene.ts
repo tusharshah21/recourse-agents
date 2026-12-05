@@ -296,7 +296,7 @@ export class TownScene extends Phaser.Scene {
       .setScale(2.6)
       .setAlpha(0);
     await new Promise<void>((done) => this.tweens.add({ targets: stamp, scale: 1, alpha: 1, duration: 170, ease: "Quad.easeIn", onComplete: () => done() }));
-    this.cameras.main.shake(170, 0.006);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) this.cameras.main.shake(170, 0.006);
     this.puff.explode(12, s.stall.x, s.stall.y + 0.9 * T);
     this.squash(stamp, 1);
     await this.wait(1600);
