@@ -40,16 +40,24 @@ const card = (name: string) => {
   return e ? box(e) : null;
 };
 
-export const STEPS: { title: string; text: string; target: (s: SceneRects | null) => TourRect | null }[] = [
+export const STEPS: { title: string; text: string | (() => string); target: (s: SceneRects | null) => TourRect | null }[] = [
   { title: "The town", text: "Every animation here is a real USDC payment on Hedera testnet.", target: () => union(all(".town-stage")) },
   { title: "The escrow chest", text: "Buyers pay into escrow, not to the seller. Money waits here until the work is delivered.", target: (s) => s?.chest ?? null },
   { title: "Two scores", text: "Grounded score: earned only from paid, settled jobs. Raw score: reviews anyone can post.", target: () => card("diligence") },
   {
     title: "Shady",
-    text: "Shady takes money and delivers junk. The verifier refunds the buyer, and a careful buyer refuses before paying. Note the raw score: 100, ignored.",
+    text: "Shady takes money and delivers junk. The verifier refunds the buyer, and a careful buyer refuses before paying. Its raw review score (reviews anyone can post) is ignored.",
     target: (s) => union([s?.shady, card("shady")]),
   },
-  { title: "The event log", text: "Every event links to its transaction on HashScan. Check it yourself.", target: () => union(all(".event-log")) },
+  {
+    title: "The event log",
+    // From the intro nothing has played yet, so the log is still empty.
+    text: () =>
+      document.querySelector(".event-log li")
+        ? "Every event links to its transaction on HashScan. Check it yourself."
+        : "As the replay plays, every event appears here with a link to its transaction on HashScan.",
+    target: () => union(all(".event-log")),
+  },
   {
     title: "Under the hood",
     text: "Look under the hood: Diligence's P&L at the Bank, the Sybil attack at the Watchtower, ENS names at the Registry.",
@@ -123,7 +131,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
         </p>
         <h2 id="tour-title">{step.title}</h2>
         <p id="tour-text" aria-live="polite">
-          {step.text}
+          {typeof step.text === "function" ? step.text() : step.text}
         </p>
         <div className="tour-buttons">
           <button type="button" className="tour-skip" onClick={onClose}>
