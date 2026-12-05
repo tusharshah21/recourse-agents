@@ -29,6 +29,7 @@
     "testnet:publish": "tsx --env-file-if-exists=.env scripts/testnet/publish.ts",
     "testnet:outside": "tsx --env-file-if-exists=.env scripts/testnet/outside.ts",
     "testnet:demo": "tsx --env-file-if-exists=.env scripts/testnet/demo.ts",
+    "video:run": "tsx --env-file-if-exists=.env scripts/testnet/demo.ts --hosted --execute --pace=60",
     "ens:setup": "tsx --env-file-if-exists=.env scripts/ens/setup.ts",
     "ens:phase2": "tsx --env-file-if-exists=.env scripts/ens/phase2.ts",
     "ens:app": "tsx --env-file-if-exists=.env scripts/ens/app.ts",

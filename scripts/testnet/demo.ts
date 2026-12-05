@@ -21,6 +21,14 @@ const PORT = 8787;
 const HOSTED = process.argv.includes("--hosted");
 const SECOND: RoleKey = HOSTED ? "BUYER2" : "DILIGENCE";
 const NEEDS: Partial<Record<RoleKey, bigint>> = { BUYER: 200_000n, DILIGENCE: 200_000n, ...(HOSTED ? { BUYER2: 50_000n } : {}) };
+// --pace=<seconds> (pnpm video:run): pause between the acts so the live town plays each one on its own; the dashboard
+// reads the chain every 45 s and the town polls every 10 s, so 60 s keeps the acts apart on screen.
+const PACE = Number(process.argv.find((a) => a.startsWith("--pace="))?.slice(7) ?? 0);
+const pause = async (next: string) => {
+  if (!PACE) return;
+  console.log(`\n... next: ${next}, in ${PACE} s`);
+  await new Promise((r) => setTimeout(r, PACE * 1000));
+};
 
 async function main() {
   const t = testnet();
@@ -94,11 +102,13 @@ async function main() {
     };
     const happy = await checkAgent(buyer, directory, "diligence", "prober");
     show("Happy path (buyer -> Diligence, report on the Prober)", happy);
+    await pause("two naive buyers hire Shady at once");
     // Q17: two buyers hire Shady at the same time; then a third, fresh and unfunded, buyer must be refused by its
     // firewall before paying.
     const scams = await Promise.all([checkAgent(naiveBuyer, directory, "shady", "prober"), checkAgent(second, directory, "shady", "prober")]);
     show("Scam path (naive buyer (no minimum score set), buyer wallet -> Shady)", scams[0]);
     show(`Scam path, concurrent (naive buyer (no minimum score set), ${SECOND.toLowerCase()} wallet -> Shady)`, scams[1]);
+    await pause("a third buyer, with a minimum score, asks for Shady");
     const fresh = createWalletClient({ chain: t.chain, transport: http(t.env.HEDERA_RPC_URL), account: privateKeyToAccount(generatePrivateKey()) });
     const third = await checkAgent(buyerFor(fresh, new MemoryIntentStore(), "third-buyer"), directory, "shady", "prober");
     const refused = third.status === "refused" && (third.decision?.refusedBy ?? []).includes("min-grounded-score");
