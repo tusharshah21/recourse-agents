@@ -85,6 +85,8 @@ export const envSchema = z.object({
   // One key per role (PE-D-011)
   DEPLOYER_PRIVATE_KEY: privateKey.optional(),
   BUYER_PRIVATE_KEY: privateKey.optional(),
+  /** The hosted demo's second naive buyer, so the operator wallet never buys (architect, 2026-12-05). */
+  BUYER2_PRIVATE_KEY: privateKey.optional(),
   DILIGENCE_PRIVATE_KEY: privateKey.optional(),
   PROBER_PRIVATE_KEY: privateKey.optional(),
   SHADY_PRIVATE_KEY: privateKey.optional(),

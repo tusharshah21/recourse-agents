@@ -14,8 +14,8 @@ export const DEMO_TOKEN = process.argv.includes("--demo-token");
 export const TOKEN_LABEL = DEMO_TOKEN ? "TestUSD (demo token)" : "USDC";
 export const ROOT = repoRoot();
 
-export type RoleKey = "DEPLOYER" | "BUYER" | "DILIGENCE" | "PROBER" | "SHADY" | "JUDGE";
-export const AGENT_ROLES: RoleKey[] = ["BUYER", "DILIGENCE", "PROBER", "SHADY", "JUDGE"];
+export type RoleKey = "DEPLOYER" | "BUYER" | "BUYER2" | "DILIGENCE" | "PROBER" | "SHADY" | "JUDGE";
+export const AGENT_ROLES: RoleKey[] = ["BUYER", "BUYER2", "DILIGENCE", "PROBER", "SHADY", "JUDGE"];
 
 export function testnet() {
   const env = loadEnv();

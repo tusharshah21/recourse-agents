@@ -3,7 +3,8 @@
 // buyers are scammed by Shady at once, then a third buyer is refused on the grounded score.
 // Default: the agents run on this machine, so for this run only the https checks are relaxed (Q20); the run says so.
 // --hosted: the agents are the hosted service at AGENTS_PUBLIC_URL (https, no Q20 relaxation). The hosted service owns
-// the Diligence key then (one sender per account on Hedera, D-013), so the second scammed buyer is the deployer.
+// the Diligence key then (one sender per account on Hedera, D-013), so the second scammed buyer is buyer2, a demo
+// wallet of its own (until Dec 5 it was the deployer, which judges could read as the operator paying the scammer).
 import { join } from "node:path";
 import { checkAgent } from "@recourse/agents";
 import type { RefusalRecord } from "@recourse/hedera";
@@ -18,8 +19,8 @@ import { assertHedera, banner, DEMO_TOKEN, EXECUTE, link, ROOT, testnet, TOKEN_L
 
 const PORT = 8787;
 const HOSTED = process.argv.includes("--hosted");
-const SECOND: RoleKey = HOSTED ? "DEPLOYER" : "DILIGENCE";
-const NEEDS: Partial<Record<RoleKey, bigint>> = { BUYER: 200_000n, DILIGENCE: 200_000n, ...(HOSTED ? { DEPLOYER: 50_000n } : {}) };
+const SECOND: RoleKey = HOSTED ? "BUYER2" : "DILIGENCE";
+const NEEDS: Partial<Record<RoleKey, bigint>> = { BUYER: 200_000n, DILIGENCE: 200_000n, ...(HOSTED ? { BUYER2: 50_000n } : {}) };
 
 async function main() {
   const t = testnet();
@@ -30,6 +31,9 @@ async function main() {
   // D-012: the demo token is allowlisted for this run only (the buyer policy and sellers take the world's token).
   const world = DEMO_TOKEN ? { ...recorded, token: t.token, tokenSymbol: TOKEN_LABEL } : recorded;
   const byRole = (role: string) => world.agents.find((a) => a.role === role)!;
+  // Its jobs must carry the "demo agents" label everywhere the world config is read (scorer, dashboard, testnet:outside).
+  if (HOSTED && !world.agents.some((a) => a.address === t.account(SECOND).address))
+    throw new Error("buyer2 is not in the world config: run pnpm testnet:bootstrap --execute, then put the new world JSON on Render and Vercel");
 
   for (const [role, want] of Object.entries(NEEDS) as [RoleKey, bigint][]) {
     const have = await usdcBalance(t, t.account(role).address);

@@ -10,7 +10,7 @@ import { associateAccount, associateEscrow, associationOf, deploy, sendHbar, wai
 
 const AGENT_HBAR = "5";
 const MIN_AGENT_TINYBARS = 4n * 10n ** 8n; // a hosted demo run costs an agent up to about 1 HBAR in gas
-const USDC_GRANTS: Partial<Record<(typeof AGENT_ROLES)[number], bigint>> = { BUYER: 2_000_000n, DILIGENCE: 500_000n };
+const USDC_GRANTS: Partial<Record<(typeof AGENT_ROLES)[number], bigint>> = { BUYER: 2_000_000n, BUYER2: 100_000n, DILIGENCE: 500_000n };
 
 async function main() {
   if (DEMO_TOKEN) throw new Error("--demo-token is only for first-proof and testnet:demo (D-012)");
@@ -134,6 +134,7 @@ async function main() {
       fromBlock: Number(fromBlock),
       agents: [
         agent("buyer", "BUYER", "buyer"),
+        agent("buyer", "BUYER2", "buyer2"),
         agent("diligence", "DILIGENCE", "diligence"),
         agent("prober", "PROBER", "prober"),
         agent("shady", "SHADY", "shady"),
