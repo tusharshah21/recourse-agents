@@ -1,6 +1,7 @@
 // pnpm testnet:demo [--execute] [--hosted]: the demo story on Hedera testnet with real USDC: one happy path (a report
-// from Diligence, which buys a probe from the Prober) and one refund (Shady's junk rejected by the verifier). Q17: two
-// buyers are scammed by Shady at once, then a third buyer is refused on the grounded score.
+// from Diligence, which buys a probe from the Prober; with --hosted, buyer and buyer2 each buy one at the same time, so
+// Diligence buys two probes) and one refund (Shady's junk rejected by the verifier). Q17: two buyers are scammed by
+// Shady at once, then a third buyer is refused on the grounded score.
 // Default: the agents run on this machine, so for this run only the https checks are relaxed (Q20); the run says so.
 // --hosted: the agents are the hosted service at AGENTS_PUBLIC_URL (https, no Q20 relaxation). The hosted service owns
 // the Diligence key then (one sender per account on Hedera, D-013), so the second scammed buyer is buyer2, a demo
@@ -12,7 +13,7 @@ import { hcsClient, submitMessage } from "@recourse/hedera/hcs";
 import { need } from "@recourse/shared";
 import { readWorld } from "@recourse/shared/world";
 import { BuyerClient, FileIntentStore, MemoryIntentStore, type BuyerConfig, type IntentStore, type PurchaseResult } from "@recourse/x402-escrow";
-import { createWalletClient, http } from "viem";
+import { createWalletClient, http, parseUnits } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { startTestnetAgents, testnetBuyerSide } from "./agents";
 import { assertHedera, banner, DEMO_TOKEN, EXECUTE, link, ROOT, testnet, TOKEN_LABEL, usd, usdcBalance, type RoleKey } from "./common";
@@ -20,7 +21,7 @@ import { assertHedera, banner, DEMO_TOKEN, EXECUTE, link, ROOT, testnet, TOKEN_L
 const PORT = 8787;
 const HOSTED = process.argv.includes("--hosted");
 const SECOND: RoleKey = HOSTED ? "BUYER2" : "DILIGENCE";
-const NEEDS: Partial<Record<RoleKey, bigint>> = { BUYER: 200_000n, DILIGENCE: 200_000n, ...(HOSTED ? { BUYER2: 50_000n } : {}) };
+const SHADY_PRICE = 30_000n; // as in agents.ts
 // --pace=<seconds> (pnpm video:run): pause between the acts so the live town plays each one on its own; the dashboard
 // reads the chain every 45 s and the town polls every 10 s, so 60 s keeps the acts apart on screen.
 const PACE = Number(process.argv.find((a) => a.startsWith("--pace="))?.slice(7) ?? 0);
@@ -43,6 +44,8 @@ async function main() {
   if (HOSTED && !world.agents.some((a) => a.address === t.account(SECOND).address))
     throw new Error("buyer2 is not in the world config: run pnpm testnet:bootstrap --execute, then put the new world JSON on Render and Vercel");
 
+  // buyer2 (hosted) pays for a report and for one scam (refunded later), both before any refund lands.
+  const NEEDS: Partial<Record<RoleKey, bigint>> = { BUYER: 200_000n, DILIGENCE: 200_000n, ...(HOSTED ? { BUYER2: parseUnits(t.env.DILIGENCE_PRICE, 6) + SHADY_PRICE } : {}) };
   for (const [role, want] of Object.entries(NEEDS) as [RoleKey, bigint][]) {
     const have = await usdcBalance(t, t.account(role).address);
     console.log(`${role}: ${usd(have)} (needs ${usd(want)})`);
@@ -63,7 +66,7 @@ async function main() {
     console.log("Q20: agents run locally over http; the buyer's https check and the verifier's private-address block are relaxed for this run only.");
   }
   if (!EXECUTE) {
-    console.log(`would run: buyer -> Diligence report on the Prober (Diligence buys a probe); two naive buyers (no minimum score set; buyer and ${SECOND} wallets) -> Shady at once (verifier rejects, two refunds); a third buyer with the minimum score refused`);
+    console.log(`would run: ${HOSTED ? "buyer and buyer2 -> Diligence reports on the Prober at the same time (Diligence buys a probe for each)" : "buyer -> Diligence report on the Prober (Diligence buys a probe)"}; two naive buyers (no minimum score set; buyer and ${SECOND} wallets) -> Shady at once (verifier rejects, two refunds); a third buyer with the minimum score refused`);
     return;
   }
 
@@ -100,8 +103,10 @@ async function main() {
       if (v?.tx) console.log(`  verifier   ${v.verdict} ${link.tx(v.tx)}`);
       if (r.intent) console.log(`  job        ${r.intent.jobId}`);
     };
-    const happy = await checkAgent(buyer, directory, "diligence", "prober");
-    show("Happy path (buyer -> Diligence, report on the Prober)", happy);
+    // Hosted: buyer2, with the full firewall, buys a report at the same moment, so two jobs (and two probes) overlap.
+    const reportBuyers = HOSTED ? [buyer, buyerFor(t.wallet(SECOND), new FileIntentStore(join(dataDir, "second-report", "intents")), "second-report-buyer")] : [buyer];
+    const happies = await Promise.all(reportBuyers.map((b) => checkAgent(b, directory, "diligence", "prober")));
+    happies.forEach((h, i) => show(i ? `Happy path, concurrent (${SECOND.toLowerCase()} -> Diligence, report on the Prober)` : "Happy path (buyer -> Diligence, report on the Prober)", h));
     await pause("two naive buyers hire Shady at once");
     // Q17: two buyers hire Shady at the same time; then a third, fresh and unfunded, buyer must be refused by its
     // firewall before paying.
@@ -143,7 +148,7 @@ async function main() {
       console.log(`${name.padEnd(10)} grounded ${s.grounded.score.toFixed(1)} (${s.grounded.label}), ${s.grounded.countedReceipts} receipts`);
     }
     console.log(`\nescrow ${link.contract(world.escrow)}`);
-    if (happy.status !== "released" || scams.some((s) => s.status !== "refunded") || !refused) process.exitCode = 1;
+    if (happies.some((h) => h.status !== "released") || scams.some((s) => s.status !== "refunded") || !refused) process.exitCode = 1;
   } finally {
     await side.agents?.close();
   }
