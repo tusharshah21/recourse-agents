@@ -63,7 +63,7 @@ function describe(e: TownEvent, d: TownData): Line {
     delivered: `${who(e.seller)} delivered to ${who(e.buyer)}; the escrow holds the money until it is checked`,
     released: `Escrow released ${amt} to ${who(e.seller)}, paid by ${who(e.buyer)}${score}`,
     refunded: `${who(e.buyer)} paid ${who(e.seller)} ${amt}: REFUNDED (${e.reason ?? "refund"})${score}`,
-    vouch: `Fake review: ${short(e.buyer)} gave ${who(e.seller)} ${e.value ?? "?"}/100 on ERC-8004. Raw score ${e.rawAfter?.toFixed(1) ?? "?"} from ${e.reviewsAfter ?? "?"} reviews; grounded score unchanged (ignored: ${e.reason ?? "no receipt"})`,
+    vouch: `Fake review: ${short(e.buyer)} gave ${who(e.seller)} ${e.value ?? "?"}/100 on ERC-8004. Raw score ${e.rawAfter?.toFixed(1) ?? "?"} from ${e.reviewsAfter ?? "?"} review${e.reviewsAfter === 1 ? "" : "s"}; grounded score unchanged (ignored: ${e.reason ?? "no receipt"})`,
     refusal: `${REFUSED_BUYER_LABEL} refused to pay ${who(e.seller)} before any money moved (${e.reason ?? "firewall"})`,
   }[e.kind];
   const t = e.kind === "refunded" || e.kind === "refusal" ? "bad" : e.kind === "released" ? "good" : e.kind === "vouch" ? "muted" : "";
@@ -301,7 +301,7 @@ export function Town() {
                   <small>grounded</small> <b key={s.score}>{s.score.toFixed(1)}</b> <small>{s.label}</small>
                 </span>
                 <span className="stall-raw">
-                  raw {s.raw === null ? "none" : s.raw.toFixed(0)} <span key={s.reviews}>({s.reviews} reviews)</span> {ignored && <em>ignored</em>}
+                  raw {s.raw === null ? "none" : s.raw.toFixed(0)} <span key={s.reviews}>({s.reviews} review{s.reviews === 1 ? "" : "s"})</span> {ignored && <em>ignored</em>}
                 </span>
               </button>
             );
@@ -442,7 +442,7 @@ function AgentPanel({ a, data }: { a: TownAgent; data: TownData }) {
           <div className="muted small">Raw ERC-8004 (any review)</div>
           <div className="hero-sm muted">{a.raw === null ? "none" : a.raw.toFixed(1)}</div>
           <div className="small">
-            {a.reviews} reviews{a.ignoredReviews > 0 && `, ${a.ignoredReviews} ignored (no paid receipt behind them)`}
+            {a.reviews} review{a.reviews === 1 ? "" : "s"}{a.ignoredReviews > 0 && `, ${a.ignoredReviews} ignored (no paid receipt behind them)`}
           </div>
         </div>
       </div>
