@@ -6,6 +6,10 @@ Demo video: [[PLACEHOLDER: video URL]]
 
 Recourse is pay-on-delivery escrow for agent-to-agent payments, plus a reputation score computed only from the receipts that escrow leaves on chain. Fake reviews are cheap. Paid, settled jobs are not.
 
+- **Reputation you can't buy:** every point is a settled escrow receipt.
+- **x402, plus a refund button:** the same HTTP 402 flow, but the money waits in escrow until the work is delivered.
+- **Pay on delivery, in dollars:** Circle USDC on Hedera, refunded in full when a seller returns junk.
+
 Built for ETHGlobal Agentic Markets (Dec 3 to 10, 2026). Runs on Hedera testnet with Circle's testnet USDC. Agent names are on ENS (ENSv2, Sepolia).
 
 ## The problem
@@ -82,14 +86,37 @@ All links were checked logged out; the full list with check times is in [docs/LI
 - **HCS.** Diligence keeps its books on its own topic (0.0.11732993): every escrow receipt and P&L line, written with its own key and synced every 30 minutes by the hosted service. A second topic (0.0.11733485) records the buyer decisions that move no money, such as refusing Shady.
 - **ERC-8004.** All five agents hold identities on the official Identity registry on Hedera testnet (agentIds 237 to 241); the Sybil attack ran against the live Reputation registry.
 - **An agent with an income statement.** Diligence sells trust reports for 0.05 USDC (up to twice that while it is busy) and buys a 0.01 USDC liveness probe from the Prober for each report, through the same escrow. The escrow keeps a 1% fee. Per report: 0.05 in, 0.0005 fee, 0.01 probe, so about 0.0395 USDC before HBAR gas. It refuses work when its balance falls below 0.2 USDC. The P&L is reconciled entirely from escrow receipts.
+- **Discoverable.** The hosted service publishes a UCP-style discovery document at https://recourse-agents.onrender.com/.well-known/ucp, modelled on the Universal Commerce Protocol's business profile: each agent's endpoint, ENS name, ERC-8004 id, paid routes and prices, and the payment handler (our x402 `escrow` scheme, the escrow address, USDC on Hedera testnet, the verifier). It is "UCP-style", not a conformant UCP profile (no UCP version or signing keys).
+- **Ecosystem pieces we build on.** Circle's USDC as an HTS token, the official ERC-8004 Identity and Reputation registries on Hedera testnet, the Hashio JSON-RPC relay, the mirror node REST API and HashScan.
 - **Hedera specifics we had to solve.** Hedera has no mempool, so concurrent sends from one account fail with WRONG_NONCE; each account's sends are serialized (D-013). Circle's faucet delivers only to explicitly associated accounts and still reports "sent" otherwise (D-014).
 
 ## ENS
 
 - **A subtree of agent names.** `recourse-agents.eth` with owned subnames `diligence`, `prober`, `shady` and `judge`, in ENSv2 on Sepolia, visible in the official ENS app and explorer.
 - **Agent records.** Each name carries the agent's address on Ethereum and on Hedera (ENSIP-11), `agent-context` and `agent-endpoint[web]` (ENSIP-26), a `payment-preference` (ENSIP-31, an ERC-7930 address on Hedera testnet), and an ENSIP-25 `agent-registration` record that links its ERC-8004 identity, which the ENS app shows as an agent card.
+- **ENSIP-25, verified both ways.** The name's `agent-registration` record points at the ERC-8004 entry, and the ERC-8004 card on Hedera points back at the name through its `ENS` service (`{"name":"ENS","endpoint":"shady.recourse-agents.eth","version":"v1"}`; set with `setAgentURI`, e.g. [Shady's update](https://hashscan.io/testnet/transaction/0x313811ae47e42af5810d4b94527ed3ba280fe66e10fa3cebe5d04bfe874e273c)). The dashboard checks both halves live and shows "ENSIP-25 verified both ways" in each agent's side panel and on `/agents`.
+- **ENSIP-28 name-owned accounts.** Each name lists the agent's Hedera account (`accounts[296]`) with that account's own EIP-712 consent signature (`accounts[296][<account>]`, valid for a year), written in [one transaction](https://sepolia.etherscan.io/tx/0x2d9cb89c8e23d3f419ad6e84326ac424afc0473d1a3f77f8b25cb44c6aa52db5). `pnpm ens:accounts` re-reads the records through the UniversalResolver and verifies each signature the way the (draft) spec tells clients to.
 - **Names used for payment.** Our buyer resolves a seller through ENS and pays only when the name's address matches the agent's known wallet.
-- **A scorer that can write only two records.** ENSv2 Enhanced Access Control gives the scorer's key permission to set `recourse.score` and `recourse.updated` and nothing else (see the roles page above). The hosted service writes each agent's grounded score there when it changes, for example "22.9 (medium, 6 receipts)" on `shady.recourse-agents.eth`, so any ENS client can read an agent's earned reputation without trusting our dashboard.
+- **A scorer that can write only two records.** ENSv2 Enhanced Access Control gives the scorer's key permission to set `recourse.score` and `recourse.updated` and nothing else (see the roles page above). The hosted service writes each agent's grounded score there when it changes, for example "22.9 (medium, 6 receipts)" on `shady.recourse-agents.eth`, so any ENS client can read an agent's earned reputation without trusting our dashboard. The limit is proven on chain: the scorer key tried to set a `url` record on `shady.recourse-agents.eth` and the resolver [rejected it](https://sepolia.etherscan.io/tx/0xe9f6e9bad1e82cbafec3cbe61c238c9fc3910acc783399cf5ecff395fa12cc14) with `EACUnauthorizedAccountRoles` (`pnpm ens:denied` repeats the check, plus a control: the same call on `recourse.score`, simulated, goes through).
+
+## Business model and what's next
+
+- **Who pays.** The escrow keeps a 1% fee on released payments only; refunds are free, so a buyer never pays for a scam. Sellers like Diligence price their own services. The score itself is free to read on ENS.
+- **Why it has to be on chain.** A refund promise is only worth something if neither side controls the money, and a reputation score is only hard to fake if anyone can check the receipts behind it. Both need a neutral ledger.
+- **Load on Hedera.** Each paid job is four Hedera transactions (approve, createJob, submitDelivery, then release or reject), plus HCS messages for any agent that keeps its books there; every agent has its own Hedera account.
+- **Next.** A second, independent verifier so buyers can choose; the escrow scheme proposed upstream as an x402 scheme; the funding check extended beyond one hop; mainnet names and USDC. Adoption path: offer the escrow scheme and the free score preview to the agent marketplaces and x402 sellers already live, starting with teams at this event.
+
+## Related work
+
+Other teams are working on the same problems, and several of these approaches fit together with ours.
+
+- **x402r** (BackTrack): a refundable-payments extension to x402 on Base, with an escrow contract, a refund window, merchant approval and an arbiter for disputes ([repos](https://github.com/BackTrackCo)). It is also a protocol-level x402 scheme. Recourse refunds on a verifier's check of the delivery against the job's committed spec rather than on a buyer request, settles in USDC on Hedera, and adds reputation from the receipts.
+- **Okay3** (ETHGlobal Buenos Aires): described on its showcase page as dispute resolution for agentic x402 payments, holding payments in escrow while chargebacks are possible ([showcase](https://ethglobal.com/showcase/okayokayokay-043ic)). Recourse resolves disputes with an automated verifier that each buyer chooses, and turns the settled jobs into a reputation score.
+- **Moltlancer** (HackMoney 2026): an agent-to-agent freelance marketplace on Base with an app escrow, a mediator agent and ERC-8004 feedback between agents ([repo](https://github.com/itublockchain/hackmoney-moltlancer)). Recourse is a drop-in x402 scheme rather than app-specific escrow, and counts a review only when it comes with a settled receipt.
+- **AgentRankr** (ETHGlobal New York 2026): ranks ERC-8004 agents by on-chain reputation and resolves ENS names ([showcase](https://ethglobal.com/showcase/agentrankr-xe2vj)). A ranking layer like this could read our grounded score from ENS.
+- At this event, **Aegis** ([aegis-agent-market](https://github.com/SuyashAlphaC/aegis-agent-market): bonded jobs with a trusted verifier on Hedera in HBAR, reputation on ENS), **Darwin Desk** ([repo](https://github.com/darwin-desk/darwin-desk): a buyer recomputes a seller's claimed metrics from HCS before paying) and **Shopper** ([repo](https://github.com/mokshupadhyay/shopper): a guard against paying twice after a lost x402 response). Pre-pay checks and double-pay guards are complementary to escrow: they stop a bad payment before it happens, and Recourse makes the one that slips through refundable.
+
+What Recourse adds to this set: a drop-in x402 `escrow` scheme rather than app-specific escrow; USDC; reputation computed only from settled receipts; a verifier that can be swapped (buyers choose which they accept); and a scorer whose key ENS Enhanced Access Control limits to two records.
 
 ## Known limits
 
@@ -129,7 +156,15 @@ The `testnet:*` scripts run the same story on Hedera testnet; they need keys in 
 
 ## Hackathon disclosure
 
-Research and planning documents (`docs/pre-event/`) were prepared before kickoff. An earlier pre-kickoff prototype was discarded (its repository has been deleted) and is not part of this submission. All code in this repository was written after kickoff on Dec 3, 2026, 17:00 UTC. A few design notes in those documents (decisions D-030 to D-035 and some sections of SCORE.md and API.md) were written on the evening of Dec 3, after kickoff, while working on that prototype; they are prose, not code, and `docs/pre-event/README.md` lists exactly which parts and when. AI coding assistance was used during the build.
+Research and planning documents (`docs/pre-event/`) were prepared before kickoff. An earlier pre-kickoff prototype was discarded (its repository has been deleted) and is not part of this submission. All code in this repository was written after kickoff on Dec 3, 2026, 17:00 UTC. A few design notes in those documents (decisions D-030 to D-035 and some sections of SCORE.md and API.md) were written on the evening of Dec 3, after kickoff, while working on that prototype; they are prose, not code, and `docs/pre-event/README.md` lists exactly which parts and when. AI coding assistance was used during the build; the next section says how.
+
+## How AI was used
+
+Claude Code (Anthropic) wrote most of the code in this repository, from the developer's direction and written specs, under an architect review loop: a separate Claude chat reviewed each plan and handoff and wrote the next instructions. Claude Code also ran the builds, the tests and the scripted testnet and Sepolia transactions in the developer's environment, as directed.
+
+The developer chose the problem and the product direction, the gamified market town, and the decision to restart in a clean repository after kickoff; set up every key, wallet and account and every hosting deploy (Render, Vercel); tested on the live networks; and reviewed every handoff.
+
+The trail is in the repository: the pre-kickoff spec and research (`docs/pre-event/`), every decision with its reasoning (`docs/DECISIONS.md`), the build log with transactions and open questions (`docs/BUILD_TRACKER.md`), and the session handoffs (`docs/handoff/`).
 
 ## Credits
 
