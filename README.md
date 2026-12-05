@@ -49,7 +49,7 @@ flowchart LR
 
 1. **Escrow.** The buyer's money goes into a contract, not to the seller. The seller commits to a response hash when it delivers. The buyer releases, or, if nothing arrives by the deadline, claims a full refund. A delivery that does not meet the spec the job was created with (its hash is on chain) can be rejected by a neutral verifier, which can only refund the buyer, never redirect money.
 2. **Receipts.** Every settled job emits a `Receipt` event: released, refunded for non-delivery, or refunded after rejection.
-3. **Grounded score.** Reputation is computed only from those receipts, weighted by amount, age and the buyer's own standing (a fresh wallet counts 0.1). An ERC-8004 review counts only when it comes from the buyer of a real, settled job. Everything else is shown as the raw score and ignored. Details: [docs/pre-event/SCORE.md](docs/pre-event/SCORE.md) and the dashboard's "How the score works".
+3. **Grounded score.** Reputation is computed only from those receipts, weighted by amount, age and the buyer's own standing (a fresh wallet counts 0.1). An ERC-8004 review counts only when it comes from the buyer of a real, settled job. Everything else is shown as the raw score and ignored. Details: [docs/process/pre-event/SCORE.md](docs/process/pre-event/SCORE.md) and the dashboard's "How the score works".
 4. **Firewall.** Our buyer client checks the seller's grounded score, spend caps, the quote and the verifier before it pays, so a buyer that uses the score never pays a scammer at all.
 
 ## Verify it yourself
@@ -73,7 +73,7 @@ All links were checked logged out; the full list with check times is in [docs/LI
 
 | What we did | What happened | Where to check |
 |---|---|---|
-| Sybil attack: 20 fresh wallets each posted a 100/100 ERC-8004 review of Shady (our demo adversary) on the live Reputation registry | Raw ERC-8004 score 100.0 from 20 reviews. The grounded score ignored every one of them: 32.5 before and after the attack (Dec 4, then measured on our demo token, D-012). On USDC it is about 22.9 now, after more refunds | Dashboard `/sybil`; review transactions in `docs/BUILD_TRACKER.md` |
+| Sybil attack: 20 fresh wallets each posted a 100/100 ERC-8004 review of Shady (our demo adversary) on the live Reputation registry | Raw ERC-8004 score 100.0 from 20 reviews. The grounded score ignored every one of them: 32.5 before and after the attack (Dec 4, then measured on our demo token, D-012). On USDC it is about 22.9 now, after more refunds | Dashboard `/sybil`; review transactions in `docs/process/BUILD_TRACKER.md` |
 | Shady scammed naive buyers (no minimum score set), two at a time | As of Dec 5, on USDC: 0 released, 6 rejected by the verifier, every buyer refunded in full | Dashboard `/feed`; the refund link above |
 | A third buyer, with a minimum score of 40, asked for Shady | Refused before paying; the decision is recorded on HCS | Topic 0.0.11733485 |
 | Cost to raise a score by 10 points | Raw: one wallet posting reviews, about $0.06. Grounded: real paid jobs from 2 fresh wallets (or buyers with 7 days of history), about $0.37, at Hedera mainnet reference prices (a lower bound) | Dashboard `/agents`, "Cost to fake +10" column, or click a stall in the town |
@@ -152,11 +152,11 @@ The `testnet:*` scripts run the same story on Hedera testnet; they need keys in 
 | `agents/` | Diligence, Prober, Shady (demo adversary), the verifier and the buyer |
 | `apps/dashboard/` | The dashboard and the market town (Next.js, Phaser 4) |
 | `scripts/` | Local demos, testnet scripts, ENS setup, the hosted service |
-| `docs/` | API, decisions (`DECISIONS.md`), build tracker, links, submission |
+| `docs/` | API, hosting, operations, links, submission, video script, credits; the process trail is in `docs/process/` |
 
 ## Hackathon disclosure
 
-Research and planning documents (`docs/pre-event/`) were prepared before kickoff. An earlier pre-kickoff prototype was discarded (its repository has been deleted) and is not part of this submission. All code in this repository was written after kickoff on Dec 3, 2026, 17:00 UTC. A few design notes in those documents (decisions D-030 to D-035 and some sections of SCORE.md and API.md) were written on the evening of Dec 3, after kickoff, while working on that prototype; they are prose, not code, and `docs/pre-event/README.md` lists exactly which parts and when. AI coding assistance was used during the build; the next section says how.
+Research and planning documents (`docs/process/pre-event/`) were prepared before kickoff. An earlier pre-kickoff prototype was discarded (its repository has been deleted) and is not part of this submission. All code in this repository was written after kickoff on Dec 3, 2026, 17:00 UTC. A few design notes in those documents (decisions D-030 to D-035 and some sections of SCORE.md and API.md) were written on the evening of Dec 3, after kickoff, while working on that prototype; they are prose, not code, and `docs/process/pre-event/README.md` lists exactly which parts and when. AI coding assistance was used during the build; the next section says how.
 
 ## How AI was used
 
@@ -164,7 +164,9 @@ Claude Code (Anthropic) wrote most of the code in this repository, from the deve
 
 The developer chose the problem and the product direction, the gamified market town, and the decision to restart in a clean repository after kickoff; set up every key, wallet and account and every hosting deploy (Render, Vercel); tested on the live networks; and reviewed every handoff.
 
-The trail is in the repository: the pre-kickoff spec and research (`docs/pre-event/`), every decision with its reasoning (`docs/DECISIONS.md`), the build log with transactions and open questions (`docs/BUILD_TRACKER.md`), and the session handoffs (`docs/handoff/`).
+The trail is in the repository: the pre-kickoff spec and research (`docs/process/pre-event/`), every decision with its reasoning (`docs/process/DECISIONS.md`), the build log with transactions and open questions (`docs/process/BUILD_TRACKER.md`), and the session handoffs (`docs/process/handoff/`).
+
+Start at [docs/process/README.md](docs/process/README.md): what each of those files is, and how the developer, Claude Code and the architect used them.
 
 ## Credits
 

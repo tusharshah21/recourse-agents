@@ -4,9 +4,9 @@ Recourse: pay-on-delivery escrow plus receipt-grounded reputation for AI agents.
 
 ## Read every session
 
-1. `docs/pre-event/PROJECT_BRIEF.md`: the spec.
-2. `docs/DECISIONS.md`: decisions made in this repository (D-001 onward). Pre-event decisions are in `docs/pre-event/DECISIONS-pre-event.md` and cited as `PE-D-0xx`.
-3. `docs/BUILD_TRACKER.md`: status, risks, open questions, session log.
+1. `docs/process/pre-event/PROJECT_BRIEF.md`: the spec.
+2. `docs/process/DECISIONS.md`: decisions made in this repository (D-001 onward). Pre-event decisions are in `docs/process/pre-event/DECISIONS-pre-event.md` and cited as `PE-D-0xx`.
+3. `docs/process/BUILD_TRACKER.md`: status, risks, open questions, session log.
 
 ## Non-negotiables
 
@@ -15,7 +15,7 @@ Recourse: pay-on-delivery escrow plus receipt-grounded reputation for AI agents.
 ## Clean-room rules
 
 - Every line of code in this repository is written after kickoff (Dec 3, 2026, 17:00 UTC).
-- The earlier prototype repository is archived and must not be opened, read or copied. Only the documents in `docs/pre-event/` came across.
+- The earlier prototype repository is archived and must not be opened, read or copied. Only the documents in `docs/process/pre-event/` came across.
 - Public libraries via pnpm or forge are fine.
 
 ## Commands (WSL, repo root)

@@ -8,7 +8,7 @@ Goal: a judge who opens any link in `docs/LINKS.md` finds it working, and an out
 2. `curl -s https://recourse-agents.onrender.com/diligence/preview/shady` returns a JSON score.
 3. Open https://dashboard-vvu9-three.vercel.app/agents twice: the second load should take under about 2 s, and the "Chain data as of" time should be within a minute of now.
 4. `pnpm testnet:check` lists balances (thresholds below).
-5. `pnpm testnet:outside` lists jobs from outside buyers and failed escrow calls from outside addresses. If it finds anything, add it to the "Real revenue log" in `docs/BUILD_TRACKER.md` with the HashScan links; for a failed call, read its `error_message` and the transaction on HashScan before changing anything.
+5. `pnpm testnet:outside` lists jobs from outside buyers and failed escrow calls from outside addresses. If it finds anything, add it to the "Real revenue log" in `docs/process/BUILD_TRACKER.md` with the HashScan links; for a failed call, read its `error_message` and the transaction on HashScan before changing anything.
 6. The HCS ledger topic (https://hashscan.io/testnet/topic/0.0.11732993) has a message from the last hour or so if any job settled; the publisher writes new receipts every 30 minutes.
 
 ## Balances and top-ups
@@ -54,4 +54,4 @@ Nothing is lost: deliveries and purchase intents are in Upstash, and scores, rec
 
 - `pnpm secrets:scan` (gitleaks over the whole history): 101 commits, no leaks found (Dec 5, 07:31 UTC). The pre-commit hook scans every commit.
 - The dashboard's client bundle was scanned on Dec 5 (build of 06:38 UTC): no 64-hex-character strings (private keys), no Google API keys, no `NEXT_PUBLIC_` variables. It does contain the names of the environment variables (the config schema), never their values. To repeat after a rebuild: `grep -rEoh "0x[0-9a-fA-F]{64}" apps/dashboard/.next/static | sort -u` must print nothing.
-- If a key ever leaks: move its funds to a fresh key (`cast wallet new`), update `.env`, Render and Vercel, and note it in `docs/DECISIONS.md`.
+- If a key ever leaks: move its funds to a fresh key (`cast wallet new`), update `.env`, Render and Vercel, and note it in `docs/process/DECISIONS.md`.

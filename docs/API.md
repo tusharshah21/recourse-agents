@@ -148,4 +148,4 @@ If nothing arrives at all, call `claimRefund(jobId)` after the deadline; anyone 
 
 ## How the score works
 
-Only escrow receipts count; reviews without a receipt are shown as raw and ignored. Pre-event specification: [`docs/pre-event/SCORE.md`](pre-event/SCORE.md). Decisions: `docs/DECISIONS.md` (D-005).
+Only escrow receipts count; reviews without a receipt are shown as raw and ignored. Pre-event specification: [`docs/process/pre-event/SCORE.md`](process/pre-event/SCORE.md). Decisions: `docs/process/DECISIONS.md` (D-005).
