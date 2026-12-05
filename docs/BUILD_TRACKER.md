@@ -58,6 +58,7 @@ Jobs paid by addresses that are not ours (the world's agents and the escrow's fe
 |---|---|---|---|---|---|
 | Dec 5, 03:00 | (none yet: `testnet:outside` found 0 outside jobs and 0 outside calls among the escrow's newest 100) | | | | |
 | Dec 5, 06:33 | (none yet; same check) | | | | |
+| Dec 5, 06:42 | (none yet; the 2-hourly watcher, first check: 0 outside jobs, 0 outside escrow calls among the newest 100) | | | | |
 
 ## Hosted agents: public end-to-end proof (https://recourse-agents.onrender.com, https checks on, no Q20; demo token, D-012)
 
@@ -298,6 +299,8 @@ Each agent registered itself, so its `agentWallet` metadata is its own address (
 - `buyer2`: a dedicated demo wallet for the hosted demo's second naive buyer (table above), so the operator never buys again. `testnet:demo --hosted` refuses to run until the world config names it.
 - `/town?replay=12`: checked headless against a local build with the new hosted world JSON (the same code and config as Vercel after the next deploy): all 12 events play in order with these labels and HashScan links, and the replay ends on the refusal shield in front of Shady's stall; no console errors (`docs/img/town-replay-12-refusal.png`, `town-demo-buyer-2.png`). Not checked on the hosted URL: this machine's corporate DNS answers NXDOMAIN for `*.vercel.app` since this session (Render, the mirror node and GitHub still resolve), and it was not worked around.
 - `testnet:outside` at 06:33 UTC: no outside buyers, no failed outside calls (real revenue log).
+- Final queue (deadline moved to Dec 6, 16:30 UTC; feature freeze Dec 5, 16:30 UTC). `docs/LINKS.md`: every non-Vercel public URL checked logged out (07:15 to 07:20 UTC); the dashboard rows are a click-list for the developer. Dashboard pages now say the first load after a quiet spell may take a few seconds. README rewritten for judges. `docs/SUBMISSION.md` holds the final form answers, each prize sentence tagged with the requirement it meets; two blanks are left for submission day (video URL, outside-revenue line). `docs/VIDEO_SCRIPT.md` replaces the shot list; `pnpm video:run` is the hosted demo with 60 s pauses between acts (dry run passes: buyer 2 USDC, Diligence 0.6284, buyer2 0.1). `docs/OPERATIONS.md` for judging week. Secrets: gitleaks over 101 commits found nothing; the dashboard's client bundle holds no key-like strings (it does carry the env schema's variable names, no values).
+- Balances at 07:30 UTC: deployer 54.5 HBAR; buyer 4.40 and buyer2 3.62 HBAR (bootstrap before the next demo run); scorer 0.0200 and ENS owner 0.0300 Sepolia ETH.
 
 ## Timeline notes
 
