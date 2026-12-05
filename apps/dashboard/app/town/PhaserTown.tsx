@@ -1,6 +1,7 @@
 "use client";
 // Owns the one Phaser.Game (brief 3.9): created on mount, destroyed on unmount. A module-level guard keeps a single
-// canvas when React StrictMode mounts twice or the route is revisited.
+// canvas when React StrictMode mounts twice or the route is revisited. The canvas fills its stage, which Town.tsx sizes
+// to a whole multiple of the 16 px art (crisp pixels); only this file imports Phaser, so only the home page loads it.
 import * as Phaser from "phaser";
 import { useEffect, useRef } from "react";
 import { HEIGHT, TownScene, WIDTH } from "./game/TownScene";
@@ -19,7 +20,7 @@ export default function PhaserTown() {
       height: HEIGHT,
       pixelArt: true,
       backgroundColor: "#4f8a3a",
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER },
       scene: [TownScene],
     });
     current = game;

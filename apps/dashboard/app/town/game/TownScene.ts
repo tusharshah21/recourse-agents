@@ -3,7 +3,7 @@
 // Art: Kenney Tiny Town and Tiny Dungeon (CC0, docs/CREDITS.md), 16 px tiles drawn at 3x.
 import * as Phaser from "phaser";
 import { OPERATOR_BUYER_LABEL, REFUSED_BUYER_LABEL, type TownAgent, type TownEvent } from "../../../lib/town";
-import { EventBus, type TownCast } from "../EventBus";
+import { EventBus, type Selection, type TownCast } from "../EventBus";
 
 const S = 3;
 const T = 16 * S;
@@ -39,22 +39,15 @@ const FONT = { fontFamily: "ui-monospace, monospace", fontSize: "13px", color: "
 type Pt = { x: number; y: number };
 const lower = (a: string) => a.toLowerCase();
 const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;
-const badgeColor = (score: number) => (score >= 60 ? 0x2f9e44 : score >= 40 ? 0xc08a1e : 0xc92a2a);
-
-interface Badge {
-  box: Phaser.GameObjects.Graphics;
-  text: Phaser.GameObjects.Text;
-  value: number;
-  x: number;
-  y: number;
-}
 interface Actor {
   sprite: Phaser.GameObjects.Sprite;
   home: Pt;
 }
 
 export class TownScene extends Phaser.Scene {
-  private sellers = new Map<string, { agent: TownAgent; stall: Pt; actor: Actor; badge: Badge }>();
+  // Names and scores are HTML overlays drawn by React over the canvas (Town.tsx), so they stay crisp at any scale.
+  private sellers = new Map<string, { agent: TownAgent; stall: Pt; actor: Actor }>();
+  private ours = new Set<string>();
   private buyers = new Map<string, Actor>();
   private chest!: Phaser.GameObjects.Sprite;
   private spark!: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -69,6 +62,7 @@ export class TownScene extends Phaser.Scene {
   preload() {
     this.load.spritesheet("town", "/town/tiny-town.png", { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet("dungeon", "/town/tiny-dungeon.png", { frameWidth: 16, frameHeight: 16 });
+    this.load.on("progress", (v: number) => EventBus.emit("progress", v));
   }
 
   create() {
@@ -79,7 +73,7 @@ export class TownScene extends Phaser.Scene {
     g.destroy();
     this.chest = this.tile("dungeon", F.chestShut, CHEST.x, CHEST.y, 4);
     this.label(CHEST.x, CHEST.y + 0.85 * T, "escrow");
-    this.clickable(this.chest, () => ({ title: "Recourse escrow on Hedera testnet", links: [{ label: "HashScan contract", href: this.links.escrow }] }));
+    this.clickable(this.chest, () => ({ kind: "escrow" }));
     this.spark = this.add.particles(0, 0, "px", { speed: { min: 60, max: 170 }, lifespan: 650, scale: { start: 1.6, end: 0 }, tint: [0xffe066, 0xffffff, 0xffc93c], gravityY: 260, emitting: false }).setDepth(30);
     this.puff = this.add.particles(0, 0, "px", { speed: { min: 15, max: 55 }, lifespan: 800, alpha: { start: 0.8, end: 0 }, scale: { start: 3, end: 0.5 }, tint: 0xd0d0d0, emitting: false }).setDepth(30);
 
@@ -127,16 +121,15 @@ export class TownScene extends Phaser.Scene {
   }
 
   private setCast(c: TownCast) {
-    // Recast (a replay restarting) keeps the map and resets badges and visitors.
+    // Recast (a replay restarting) keeps the map and resets visitors.
     this.links = c.links;
     this.operator = c.operator && lower(c.operator);
+    this.ours = new Set(c.agents.map((a) => lower(a.address)));
     for (const b of this.buyers.values()) b.sprite.destroy();
     this.buyers.clear();
     const sellers = c.agents.filter((a) => a.role !== "buyer").slice(0, STALL_LEFT.length);
     sellers.forEach((a, i) => {
-      const existing = this.sellers.get(lower(a.address));
-      const score = c.scores[lower(a.address)] ?? a.score;
-      if (existing) return this.setBadge(existing.badge, score);
+      if (this.sellers.has(lower(a.address))) return;
       const left = STALL_LEFT[i]!;
       const stall = { x: (left + 1.5) * T, y: 2 * T };
       const judge = a.role === "judge";
@@ -144,35 +137,14 @@ export class TownScene extends Phaser.Scene {
       const wall = judge ? F.wall.stone : F.wall.wood;
       const parts = [0, 1, 2].flatMap((k) => [this.tile("town", roof[k]!, (left + k) * T + T / 2, 1.5 * T), this.tile("town", wall[k]!, (left + k) * T + T / 2, 2.5 * T)]);
       const sprite = this.tile("dungeon", F.role[a.role] ?? F.visitors[0]!, stall.x, 3.55 * T, 5);
-      this.label(stall.x, 4.35 * T, a.ens ?? a.name, 12);
-      if (a.role === "shady") this.label(stall.x, 4.75 * T, "DEMO ADVERSARY", 10).setColor("#ff8787");
-      const badge = this.makeBadge(stall.x, 0.55 * T, score);
-      const select = () => ({
-        title: `${a.ens ?? a.name} (${a.role}), grounded score ${this.sellers.get(lower(a.address))!.badge.value.toFixed(1)}`,
-        links: [...(a.links.ens ? [{ label: "ENS app", href: a.links.ens }] : []), { label: "HashScan account", href: a.links.account }],
-      });
-      [sprite, ...parts].forEach((o) => this.clickable(o, select));
-      this.sellers.set(lower(a.address), { agent: a, stall, actor: { sprite, home: { x: stall.x, y: 3.55 * T } }, badge });
+      [sprite, ...parts].forEach((o) => this.clickable(o, () => ({ kind: "agent", address: a.address })));
+      this.sellers.set(lower(a.address), { agent: a, stall, actor: { sprite, home: { x: stall.x, y: 3.55 * T } } });
     });
     // Our own buyer agent gets the first slot; everyone else is placed when they first appear.
     for (const a of c.agents.filter((x) => x.role === "buyer")) this.buyerActor(a.address, F.role.buyer!, a.name);
   }
 
-  private makeBadge(x: number, y: number, score: number): Badge {
-    const box = this.add.graphics().setDepth(7);
-    const text = this.add.text(x, y, "", { ...FONT, fontSize: "14px", strokeThickness: 0 }).setOrigin(0.5).setDepth(8);
-    const b = { box, text, value: score, x, y };
-    this.setBadge(b, score);
-    return b;
-  }
-
-  private setBadge(b: Badge, score: number) {
-    b.value = score;
-    b.text.setText(`score ${score.toFixed(1)}`);
-    b.box.clear().fillStyle(badgeColor(score)).fillRoundedRect(b.x - 50, b.y - 12, 100, 24, 8).lineStyle(2, 0x1b1b1b).strokeRoundedRect(b.x - 50, b.y - 12, 100, 24, 8);
-  }
-
-  private clickable(o: Phaser.GameObjects.Sprite, what: () => { title: string; links: { label: string; href: string }[] }) {
+  private clickable(o: Phaser.GameObjects.Sprite, what: () => Selection) {
     o.setInteractive({ useHandCursor: true }).on("pointerdown", () => EventBus.emit("select", what()));
   }
 
@@ -187,7 +159,7 @@ export class TownScene extends Phaser.Scene {
     const sprite = this.tile("dungeon", frame, home.x, home.y, 5).setAlpha(0);
     const text = this.label(home.x, home.y + 0.8 * T, name ?? `visitor ${short(address)}`, 11);
     this.tweens.add({ targets: sprite, alpha: 1, duration: 300 });
-    this.clickable(sprite, () => ({ title: title ?? `visitor ${address}`, links: [{ label: "HashScan account", href: `${this.links.account}${address}` }] }));
+    this.clickable(sprite, () => (this.ours.has(key) ? { kind: "agent", address } : { kind: "visitor", address, title: title ?? `visitor ${address}` }));
     sprite.once(Phaser.GameObjects.Events.DESTROY, () => text.destroy());
     const actor = { sprite, home };
     this.buyers.set(key, actor);
@@ -232,13 +204,6 @@ export class TownScene extends Phaser.Scene {
 
   private wobble(o: Phaser.GameObjects.Sprite) {
     this.tweens.add({ targets: o, angle: { from: -9, to: 9 }, duration: 70, yoyo: true, repeat: 3, onComplete: () => o.setAngle(0) });
-  }
-
-  private tweenBadge(b: Badge, to: number, duration: number) {
-    const from = b.value;
-    return new Promise<void>((done) =>
-      this.tweens.addCounter({ from, to, duration, ease: "Cubic.easeOut", onUpdate: (tw) => this.setBadge(b, tw.getValue() ?? to), onComplete: () => (this.setBadge(b, to), done()) }),
-    );
   }
 
   private where(address: string): Actor {
@@ -286,7 +251,7 @@ export class TownScene extends Phaser.Scene {
   }
 
   /** Released: the chest pops, coins arc to the seller with a sparkle, a receipt scroll rises. */
-  private async released(e: TownEvent, s: { actor: Actor; badge: Badge }) {
+  private async released(_e: TownEvent, s: { actor: Actor }) {
     this.chest.setFrame(F.chestOpen);
     this.squash(this.chest);
     const to = { x: s.actor.home.x, y: s.actor.home.y - 6 };
@@ -302,14 +267,14 @@ export class TownScene extends Phaser.Scene {
     this.tweens.add({ targets: [scroll, word], alpha: 1, y: "-=40", duration: 700, ease: "Back.easeOut" });
     await Promise.all(flights);
     this.squash(s.actor.sprite);
-    if (e.scoreAfter !== undefined) await this.tweenBadge(s.badge, e.scoreAfter, 500);
+    await this.wait(500);
     this.chest.setFrame(F.chestShut);
     this.tweens.add({ targets: [scroll, word], alpha: 0, duration: 400, onComplete: () => (scroll.destroy(), word.destroy()) });
     await this.wait(450);
   }
 
-  /** Refunded: coins fly back to the buyer, a REFUNDED stamp slams on the stall, the badge drops. */
-  private async refunded(e: TownEvent, s: { stall: Pt; badge: Badge }) {
+  /** Refunded: coins fly back to the buyer, a REFUNDED stamp slams on the stall (the score overlay drops after it). */
+  private async refunded(e: TownEvent, s: { stall: Pt }) {
     const buyer = this.where(e.buyer);
     this.chest.setFrame(F.chestOpen);
     this.squash(this.chest);
@@ -334,8 +299,7 @@ export class TownScene extends Phaser.Scene {
     this.cameras.main.shake(170, 0.006);
     this.puff.explode(12, s.stall.x, s.stall.y + 0.9 * T);
     this.squash(stamp, 1);
-    if (e.scoreAfter !== undefined) await this.tweenBadge(s.badge, e.scoreAfter, 700);
-    await this.wait(900);
+    await this.wait(1600);
     this.tweens.add({ targets: stamp, alpha: 0, duration: 450, onComplete: () => stamp.destroy() });
     await this.wait(300);
   }
@@ -343,7 +307,7 @@ export class TownScene extends Phaser.Scene {
   /** An ERC-8004 review with no receipt: a "+5" vouch bubble pops and fades as ignored; the badge stays flat. */
   private async vouch(s: { actor: Actor }) {
     const x = s.actor.home.x + Phaser.Math.Between(-60, 60);
-    const y = s.actor.home.y + 1.7 * T;
+    const y = s.actor.home.y + 3.6 * T; // below the score card
     const ghost = this.tile("dungeon", F.ghost, x, y, 22).setAlpha(0);
     this.tweens.add({ targets: ghost, alpha: 0.85, y: y - 8, duration: 300 });
     const bubble = this.add.container(x, y - 46).setDepth(41).setScale(0);
@@ -363,7 +327,7 @@ export class TownScene extends Phaser.Scene {
   private async refusal(e: TownEvent, s: { actor: Actor }) {
     const buyer = this.sellers.get(lower(e.buyer))?.actor ?? this.visitor(e.buyer, "demo buyer 3", REFUSED_BUYER_LABEL);
     // The shield stands in front of the seller's stall; the buyer walks up to it, then turns back.
-    const mid = { x: s.actor.home.x, y: s.actor.home.y + 1.5 * T };
+    const mid = { x: s.actor.home.x, y: s.actor.home.y + 3.2 * T }; // below the score card
     const near = { x: mid.x + (buyer.home.x < mid.x ? -0.9 : 0.9) * T, y: mid.y + 0.9 * T };
     buyer.sprite.setFlipX(near.x < buyer.home.x);
     await new Promise<void>((done) => this.tweens.add({ targets: buyer.sprite, x: near.x, y: near.y, duration: 600, ease: "Sine.easeInOut", onComplete: () => done() }));

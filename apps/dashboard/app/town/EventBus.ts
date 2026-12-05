@@ -1,22 +1,19 @@
 // The only link between React and the Phaser scene (brief 3.9): React feeds real chain events in, the scene reports
-// when it is ready, when an animation finished and what was clicked. No Phaser import, so it is safe during SSR.
+// its loading progress, when it is ready, when an animation finished and what was clicked. No Phaser import, so it is
+// safe during SSR.
 import type { TownAgent, TownEvent } from "../../lib/town";
 
 export interface TownCast {
   agents: TownAgent[];
-  /** Badge value per agent address at the start (live: now; replay: just before the first replayed event). */
-  scores: Record<string, number>;
   /** HashScan links: the escrow contract, and the prefix an account id or address is appended to. */
   links: { escrow: string; account: string };
   /** The escrow's fee recipient (our deployer), named instead of shown as a visitor. */
   operator: string | null;
 }
-export interface Selection {
-  title: string;
-  links: { label: string; href: string }[];
-}
+/** What was clicked: one of our agents (by address), the escrow chest, or a visitor (buyer wallet). */
+export type Selection = { kind: "agent"; address: string } | { kind: "escrow" } | { kind: "visitor"; address: string; title: string };
 
-type Events = { ready: undefined; cast: TownCast; play: TownEvent; done: string; select: Selection };
+type Events = { progress: number; ready: undefined; cast: TownCast; play: TownEvent; done: string; select: Selection };
 
 const target = new EventTarget();
 export const EventBus = {

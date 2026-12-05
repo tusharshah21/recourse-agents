@@ -1,7 +1,7 @@
 import { defaultParams, type Classified, type ExplainedFeedback, type JobView } from "@recourse/scorer";
 import type { Address, Hex } from "viem";
 import { describe, expect, it } from "vitest";
-import { townEvents, townRefusals, townStart, type TownAgent, type TownEvent } from "../lib/town";
+import { replayPlan, townEvents, townRefusals, townStart, type TownAgent, type TownEvent } from "../lib/town";
 
 const A = (n: number): Address => `0x${n.toString(16).padStart(40, "0")}`;
 const H = (n: number): Hex => `0x${n.toString(16).padStart(64, "0")}`;
@@ -45,6 +45,7 @@ describe("townEvents", () => {
     const refund = events.find((e) => e.kind === "refunded")!;
     expect(refund).toMatchObject({ tx: H(302), reason: "rejected by the verifier", amount: "30000" });
     expect(refund.scoreBefore).toBe(50);
+    expect(refund.labelBefore).toBe("insufficient evidence");
     expect(refund.scoreAfter).toBeLessThan(50);
   });
 
@@ -64,19 +65,53 @@ describe("townRefusals", () => {
 });
 
 describe("townStart", () => {
-  const agents = [{ address: shady, score: 29.5 }] as TownAgent[];
+  const agents = [{ address: shady, score: 29.5, label: "medium", raw: 100, reviews: 2 }] as TownAgent[];
   const events = [
-    { key: "a", kind: "refunded", block: 1, buyer, seller: shady, scoreBefore: 50, scoreAfter: 40 },
-    { key: "b", kind: "vouch", block: 2, buyer: ghost, seller: shady },
+    { key: "a", kind: "refunded", block: 1, buyer, seller: shady, scoreBefore: 50, labelBefore: "insufficient evidence", scoreAfter: 40 },
+    { key: "b", kind: "vouch", block: 2, buyer: ghost, seller: shady, rawBefore: 100, rawAfter: 100, reviewsAfter: 2 },
     { key: "c", kind: "refunded", block: 3, buyer, seller: shady, scoreBefore: 40, scoreAfter: 29.5 },
   ] as TownEvent[];
+  const at = (q: TownEvent[] | null) => townStart({ agents }, q).standing[shady.toLowerCase()];
 
-  it("live: current scores and nothing queued, so only new events play", () => {
-    expect(townStart({ agents, events }, null)).toEqual({ scores: { [shady.toLowerCase()]: 29.5 }, queue: [] });
+  it("live: every agent as it is now and nothing queued, so only new events play", () => {
+    expect(townStart({ agents }, null)).toEqual({ standing: { [shady.toLowerCase()]: { score: 29.5, label: "medium", raw: 100, reviews: 2 } }, queue: [] });
   });
 
-  it("replay: the last n events, badges at the score before the first replayed settlement", () => {
-    expect(townStart({ agents, events }, 3).scores[shady.toLowerCase()]).toBe(50);
-    expect(townStart({ agents, events }, 2)).toEqual({ scores: { [shady.toLowerCase()]: 40 }, queue: events.slice(1) });
+  it("replay: grounded score before the first replayed settlement, raw score and review count before the first replayed review", () => {
+    expect(at(events)).toEqual({ score: 50, label: "insufficient evidence", raw: 100, reviews: 1 });
+    expect(at(events.slice(1))).toEqual({ score: 40, label: "medium", raw: 100, reviews: 1 });
+    expect(at(events.slice(2))).toEqual({ score: 40, label: "medium", raw: 100, reviews: 2 });
+  });
+});
+
+describe("townEvents raw score on reviews", () => {
+  const review = (order: number, value: number, counts: boolean): ExplainedFeedback => ({ row: { agent: shady, client: ghost, value, tag1: "", tag2: H(0), order: order * 1e6 }, counts, reason: counts ? "" : "no receipt" });
+  // A counted 0/100 review, then two ignored 100/100 ones: raw is the plain mean of all of them, as rawScore computes it.
+  const events = townEvents([], [], [review(3, 100, false), review(1, 0, true), review(5, 100, false)], { token: USDC, params, sellers: [shady] });
+
+  it("carries the raw score and review count before and after each ignored review", () => {
+    expect(events.map((e) => [e.rawBefore, e.rawAfter, e.reviewsAfter])).toEqual([
+      [0, 50, 2],
+      [50, 200 / 3, 3],
+    ]);
+  });
+});
+
+describe("replayPlan", () => {
+  const ev = (key: string, kind: TownEvent["kind"], block: number) => ({ key, kind, block, buyer, seller: shady }) as TownEvent;
+
+  it("replays the latest run, after the latest Sybil attack that came before it", () => {
+    const events = [ev("old-run", "created", 10), ev("v-old", "vouch", 500), ev("v1", "vouch", 5000), ev("v2", "vouch", 5010), ev("r1", "created", 9000), ev("r2", "released", 9100), ev("v3", "vouch", 9150), ev("r3", "refusal", 9300)];
+    const plan = replayPlan(events, 900);
+    expect(plan.keys).toEqual(["v1", "v2", "r1", "r2", "v3", "r3"]);
+    expect(plan.segments).toEqual([
+      { kind: "sybil", firstKey: "v1", block: 5000 },
+      { kind: "run", firstKey: "r1", block: 9000 },
+    ]);
+  });
+
+  it("has no Sybil segment when no review came before the run, and nothing at all with no events", () => {
+    expect(replayPlan([ev("r1", "created", 1), ev("r2", "released", 2)]).segments).toEqual([{ kind: "run", firstKey: "r1", block: 1 }]);
+    expect(replayPlan([])).toEqual({ keys: [], segments: [] });
   });
 });

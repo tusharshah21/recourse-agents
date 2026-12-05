@@ -3,12 +3,12 @@
 // Server-only: no keys, no client chain code.
 import { join } from "node:path";
 import { hashscan, Mirror, worldScorer } from "@recourse/hedera";
-import { explainFeedback, pnl, readJobs } from "@recourse/scorer";
+import { computeScores, explainFeedback, pnl, readJobs } from "@recourse/scorer";
 import { hederaChain, sepoliaChain } from "@recourse/shared";
 import { loadWorld, type WorldConfig } from "@recourse/shared/world";
 import { createPublicClient, getAddress, http, keccak256, parseAbi, toHex, type Address } from "viem";
 import { swr } from "./swr";
-import { OPERATOR_BUYER_LABEL, townEvents, townRefusals, type TownData } from "./town";
+import { OPERATOR_BUYER_LABEL, replayPlan, townEvents, townRefusals, type TownAgent, type TownData } from "./town";
 
 // An empty variable (as Vercel and shells can leave them) means "use the default", hence `||`, not `??`.
 const env = (key: string, fallback: string) => process.env[key] || fallback;
@@ -151,23 +151,99 @@ export async function townData() {
   const w = world();
   const [{ value: s, at }, { value: list }, { value: ensViews }, { value: refused }, { value: op }] = await Promise.all([snap(), allJobs(), ensAll(), refusals(), operator()]);
   const { scorer, params } = chain();
-  const agents = w.agents.map((a) => {
-    const g = scorer.scoreIn(s, a.address).grounded;
-    const name = a.role === "buyer" ? null : `${a.name}.${ens.parent}`;
+  const explained = explainFeedback(s.feedback, s.book.rows);
+  const settleTx = new Map(list.map((j) => [j.jobId.toLowerCase(), j.settled?.tx ?? null]));
+  const demo = w.agents.filter((a) => a.demoAgent).map((a) => a.address);
+  const agents = w.agents.map((a): TownAgent => {
+    const sc = scorer.scoreIn(s, a.address);
+    const g = sc.grounded;
+    const buyer = a.role === "buyer";
+    const name = buyer ? null : `${a.name}.${ens.parent}`;
+    const me = getAddress(a.address);
+    const receipts = s.book.rows
+      .filter((r) => getAddress(r.seller) === me || getAddress(r.buyer) === me)
+      .sort((x, y) => x.at - y.at)
+      .slice(-5)
+      .reverse()
+      .map((r) => {
+        const sold = getAddress(r.seller) === me;
+        return { jobId: r.jobId, sold, counterparty: sold ? r.buyer : r.seller, amount: r.amount.toString(), outcome: r.outcome, at: r.at, tx: settleTx.get(r.jobId.toLowerCase()) ?? null };
+      });
+    const p = a.role === "diligence" ? pnl(a.address, demo, s.book.rows) : null;
     return {
       name: a.name,
       role: a.role,
       address: a.address,
       ens: name,
-      ensResolves: a.role === "buyer" ? null : (ensViews[a.name]?.matches ?? false),
+      ensResolves: buyer ? null : (ensViews[a.name]?.matches ?? false),
       score: Number(g.score.toFixed(1)),
       label: g.label,
+      confidence: g.confidence,
+      raw: sc.raw.score,
+      reviews: sc.raw.feedbackCount,
+      ignoredReviews: explained.filter((f) => !f.counts && getAddress(f.row.agent) === me).length,
+      erc8004Id: a.erc8004Id === null ? null : String(a.erc8004Id),
       links: { account: link.account(a.address), ens: name && `https://sepolia.app.ens.domains/${name}` },
+      detail: buyer
+        ? null
+        : {
+            released: g.released,
+            rejected: g.refundedRejected,
+            noDelivery: g.refundedNoDelivery,
+            sameOperator: g.sameOperatorReceipts,
+            excluded: g.excludedReceipts,
+            costToFake: { rawUsd: sc.costToFake.rawUsd, groundedUsd: sc.costToFake.groundedUsd, requirement: sc.costToFake.requirement },
+            receipts,
+            pnl: p && { outsideRevenue: p.outsideRevenue.toString(), demoRevenue: p.demoRevenue.toString(), costs: p.costs.toString(), net: p.net.toString() },
+          },
     };
   });
-  const events = townEvents(list, s.book.rows, explainFeedback(s.feedback, s.book.rows), { token: w.token, params, sellers: w.agents.map((a) => a.address), refusals: refused });
-  const data: TownData = { at, tokenSymbol: w.tokenSymbol, tokenDecimals: w.tokenDecimals, links: { escrow: link.contract(w.escrow), account: link.account(""), tx: link.tx("") }, agents, operator: op, events };
+  const events = townEvents(list, s.book.rows, explained, { token: w.token, params, sellers: w.agents.map((a) => a.address), refusals: refused });
+  const plan = replayPlan(events);
+  const last = events.at(-1);
+  const [lastEventAt, ...segmentTimes] = await Promise.all([last ? timeOf(last.block) : null, ...plan.segments.map((g) => timeOf(g.block))]);
+  const data: TownData = {
+    at,
+    lastEventAt,
+    replay: {
+      keys: plan.keys,
+      segments: plan.segments.map((g, i) => {
+        const at = segmentTimes[i] ?? null;
+        const t = at === null ? null : at / 1000;
+        const book = t === null ? null : computeScores(s.book.rows.filter((r) => r.at < t), params, t);
+        const scores = book
+          ? Object.fromEntries(
+              w.agents.map((a) => {
+                const g = book.scoreOf(a.address);
+                return [a.address.toLowerCase(), { score: Number(g.score.toFixed(1)), label: g.label }];
+              }),
+            )
+          : {};
+        return { kind: g.kind, firstKey: g.firstKey, at, scores };
+      }),
+    },
+    tokenSymbol: w.tokenSymbol,
+    tokenDecimals: w.tokenDecimals,
+    links: { escrow: link.contract(w.escrow), account: link.account(""), tx: link.tx("") },
+    agents,
+    operator: op,
+    events,
+  };
   return data;
+}
+
+/** A block's consensus time in ms, cached for good (it never changes); null if the read fails. */
+async function timeOf(block: number): Promise<number | null> {
+  const b = BigInt(block);
+  if (!blockTimes.has(b)) {
+    const t = await chain()
+      .reader.getBlock({ blockNumber: b })
+      .then((x) => Number(x.timestamp))
+      .catch(() => null);
+    if (t === null) return null;
+    blockTimes.set(b, t);
+  }
+  return blockTimes.get(b)! * 1000;
 }
 
 export async function diligencePnl() {

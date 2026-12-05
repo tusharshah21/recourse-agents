@@ -1,15 +1,22 @@
 "use client";
-// The town's controller (brief 3.9): polls /town/data, feeds real chain events to the scene one at a time through the
-// EventBus, and shows a caption with the transaction behind each animation. `?replay` (or `?replay=N`) replays the last
-// N real events (default 20) at a watchable pace, clearly labelled; nothing is ever invented.
+// The home page: the market town (brief 3.9). Polls /town/data, feeds real chain events to the scene one at a time
+// through the EventBus, and draws everything that must stay readable as HTML over the canvas: the stall score cards,
+// the caption, the loading screen, the first-visit intro, the side panel and the event log. Nothing is ever invented.
+// Modes: default, a looping replay of the latest real run (after the latest Sybil attack when that came first,
+// replayPlan); `?live`, only new events; `?replay=N`, the last N events (the old /town?replay=N links).
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
-import { OPERATOR_BUYER_LABEL, REFUSED_BUYER_LABEL, townStart, type TownData, type TownEvent } from "../../lib/town";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { OPERATOR_BUYER_LABEL, REFUSED_BUYER_LABEL, townStart, type ReplaySegment, type Standing, type TownAgent, type TownData, type TownEvent } from "../../lib/town";
 import { EventBus, type Selection } from "./EventBus";
 
-const PhaserTown = dynamic(() => import("./PhaserTown"), { ssr: false, loading: () => <p className="muted">Loading the town (the first load may take a few seconds: free hosting)...</p> });
+const PhaserTown = dynamic(() => import("./PhaserTown"), { ssr: false, loading: () => null });
 const POLL_MS = 10_000;
+const INTRO_KEY = "recourse.intro.seen";
+const ART = { w: 320, h: 208 }; // the map in 16 px art pixels (20 x 13 tiles)
+const RESERVED = 112; // px above and below the stage: top bar, mode bar, margins
+const STALL_X = [3.5, 7.5, 12.5, 16.5]; // stall centres in tiles, as in TownScene
 
+type Mode = { kind: "plan" } | { kind: "live" } | { kind: "last"; n: number };
 interface Line {
   key: string;
   text: string;
@@ -18,35 +25,95 @@ interface Line {
 }
 
 const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;
+const when = (ms: number | null) =>
+  ms === null ? "time unknown" : `${new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" })} UTC`;
+const usd = (v: number | null) => (v === null ? "n/a" : `$${v < 0.01 ? v.toFixed(4) : v.toFixed(2)}`);
+const tone = (score: number) => (score >= 60 ? "good" : score >= 40 ? "warn" : "bad");
+const storage = {
+  seen: () => {
+    try {
+      return window.localStorage.getItem(INTRO_KEY) === "1";
+    } catch {
+      return false;
+    }
+  },
+  markSeen: () => {
+    try {
+      window.localStorage.setItem(INTRO_KEY, "1");
+    } catch {
+      // private mode or storage blocked: the intro shows again next time
+    }
+  },
+};
+
+function naming(d: TownData) {
+  const amount = (units: string) => `${(Number(units) / 10 ** d.tokenDecimals).toString()} ${d.tokenSymbol}`;
+  const who = (a: string) => d.agents.find((x) => x.address.toLowerCase() === a.toLowerCase())?.name ?? (a.toLowerCase() === d.operator?.toLowerCase() ? OPERATOR_BUYER_LABEL : `visitor ${short(a)}`);
+  return { amount, who };
+}
 
 function describe(e: TownEvent, d: TownData): Line {
-  const who = (a: string) => d.agents.find((x) => x.address.toLowerCase() === a.toLowerCase())?.name ?? (a.toLowerCase() === d.operator?.toLowerCase() ? OPERATOR_BUYER_LABEL : `visitor ${short(a)}`);
-  const amt = e.amount ? `${(Number(e.amount) / 10 ** d.tokenDecimals).toString()} ${d.tokenSymbol}` : "";
+  const { amount, who } = naming(d);
+  const amt = e.amount ? amount(e.amount) : "";
   const score = e.scoreBefore !== undefined && e.scoreAfter !== undefined ? `; ${who(e.seller)}'s grounded score ${e.scoreBefore} to ${e.scoreAfter}` : "";
   const href = e.link ?? (e.tx ? `${d.links.tx}${e.tx}` : null);
   const text = {
     created: `${who(e.buyer)} paid ${amt} into escrow to hire ${who(e.seller)}`,
     delivered: `${who(e.seller)} delivered to ${who(e.buyer)}; the escrow holds the money until it is checked`,
-    released: `Escrow released ${amt} to ${who(e.seller)}${score}`,
-    refunded: `REFUNDED: ${amt} back to ${who(e.buyer)} (${e.reason ?? "refund"})${score}`,
-    vouch: `Reviewer ${short(e.buyer)} posted a ${e.value ?? "?"}/100 ERC-8004 review of ${who(e.seller)}: ignored (${e.reason ?? "no receipt"}); grounded score unchanged`,
+    released: `Escrow released ${amt} to ${who(e.seller)}, paid by ${who(e.buyer)}${score}`,
+    refunded: `${who(e.buyer)} paid ${who(e.seller)} ${amt}: REFUNDED (${e.reason ?? "refund"})${score}`,
+    vouch: `Fake review: ${short(e.buyer)} gave ${who(e.seller)} ${e.value ?? "?"}/100 on ERC-8004. Raw score ${e.rawAfter?.toFixed(1) ?? "?"} from ${e.reviewsAfter ?? "?"} reviews; grounded score unchanged (ignored: ${e.reason ?? "no receipt"})`,
     refusal: `${REFUSED_BUYER_LABEL} refused to pay ${who(e.seller)} before any money moved (${e.reason ?? "firewall"})`,
   }[e.kind];
-  const tone = e.kind === "refunded" || e.kind === "refusal" ? "bad" : e.kind === "released" ? "good" : e.kind === "vouch" ? "muted" : "";
-  return { key: e.key, text, href, tone };
+  const t = e.kind === "refunded" || e.kind === "refusal" ? "bad" : e.kind === "released" ? "good" : e.kind === "vouch" ? "muted" : "";
+  return { key: e.key, text, href, tone: t };
+}
+
+const withScores = (all: Record<string, Standing>, seg: ReplaySegment) =>
+  Object.fromEntries(Object.entries(all).map(([a, s]) => [a, { ...s, ...seg.scores[a] }]));
+
+function modeFromUrl(): Mode {
+  const q = new URLSearchParams(window.location.search);
+  if (q.has("live")) return { kind: "live" };
+  const n = q.get("replay");
+  if (n !== null) return { kind: "last", n: Math.max(1, Math.floor(Number(n)) || 20) };
+  return { kind: "plan" };
 }
 
 export function Town() {
-  const [replay, setReplay] = useState<number | null>(null);
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [data, setData] = useState<TownData | null>(null);
+  const [standing, setStanding] = useState<Record<string, Standing>>({});
+  const [progress, setProgress] = useState(0);
+  const [started, setStarted] = useState(false);
+  const [intro, setIntro] = useState(false);
+  const [segment, setSegment] = useState<ReplaySegment | null>(null);
   const [caption, setCaption] = useState<Line | null>(null);
   const [log, setLog] = useState<Line[]>([]);
   const [selected, setSelected] = useState<Selection | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [k, setK] = useState(3);
+  const [margin, setMargin] = useState(0); // px beside the stage, where the event log sits when it fits
+  const startRef = useRef<() => void>(() => {});
+  const introDone = useRef(false);
+
+  // Stage size: the largest whole multiple of the art that fits the window (crisp pixels), at least 2x.
+  useEffect(() => {
+    const fit = () => {
+      const next = Math.max(2, Math.min(6, Math.floor(Math.min((window.innerWidth - 32) / ART.w, (window.innerHeight - RESERVED) / ART.h))));
+      setK(next);
+      setMargin((window.innerWidth - ART.w * next) / 2 - 24);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
 
   useEffect(() => {
-    const param = new URLSearchParams(window.location.search).get("replay");
-    const n = param === null ? null : Math.max(1, Math.floor(Number(param)) || 20);
-    setReplay(n);
+    const m = modeFromUrl();
+    setMode(m);
+    introDone.current = storage.seen();
+    setIntro(!introDone.current);
     let stopped = false;
     let ready = false;
     let data: TownData | null = null;
@@ -65,15 +132,39 @@ export function Town() {
         const t = setTimeout(() => (off(), resolve()), 8000);
       });
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const idle = (d: TownData) =>
+      setCaption({ key: "live", text: `Live: watching Hedera testnet for the next real transaction (checked every 10 s). Last one: ${when(d.lastEventAt)}.`, href: null, tone: "muted" });
 
     const begin = () => {
       if (!ready || !data) return;
-      const start = townStart(data, n);
-      EventBus.emit("cast", { agents: data.agents, scores: start.scores, links: { escrow: data.links.escrow, account: data.links.account }, operator: data.operator });
-      for (const e of data.events) seen.add(e.key);
+      const d = data;
+      const replayQueue = m.kind === "live" ? null : m.kind === "last" ? d.events.slice(-m.n) : d.events.filter((e) => d.replay.keys.includes(e.key));
+      const start = townStart(d, replayQueue);
+      EventBus.emit("cast", { agents: d.agents, links: { escrow: d.links.escrow, account: d.links.account }, operator: d.operator });
+      // A planned replay starts each segment from the grounded scores at that segment's own time.
+      const first = m.kind === "plan" ? d.replay.segments[0] : undefined;
+      setStanding(first ? withScores(start.standing, first) : start.standing);
+      setStarted(true);
+      if (!introDone.current) return; // the queue starts once the intro is dismissed
+      for (const e of d.events) seen.add(e.key);
       queue.push(...start.queue);
-      if (n === null) setCaption({ key: "live", text: "Live: waiting for the next real transaction on Hedera testnet (checked every 10 s).", href: null, tone: "muted" });
+      if (m.kind === "live") idle(d);
       void drain();
+    };
+    startRef.current = begin;
+
+    // After an animation, the seller's card takes the values that event left behind (a changed number flashes).
+    const settle = (e: TownEvent) => {
+      if (e.scoreAfter === undefined && e.rawAfter === undefined) return;
+      const key = e.seller.toLowerCase();
+      setStanding((all) => {
+        const s = all[key];
+        if (!s) return all;
+        const next = { ...s };
+        if (e.scoreAfter !== undefined) [next.score, next.label] = [e.scoreAfter, e.labelAfter ?? next.label];
+        if (e.rawAfter !== undefined && e.reviewsAfter !== undefined) [next.raw, next.reviews] = [e.rawAfter, e.reviewsAfter];
+        return { ...all, [key]: next };
+      });
     };
 
     const drain = async () => {
@@ -81,16 +172,28 @@ export function Town() {
       playing = true;
       while (!stopped && queue.length && data) {
         const e = queue.shift()!;
+        const seg = data.replay.segments.find((g) => g.firstKey === e.key);
+        if (m.kind === "plan" && seg) {
+          setSegment(seg);
+          setStanding((all) => withScores(all, seg));
+        }
         const line = describe(e, data);
         setCaption(line);
-        setLog((l) => [line, ...l].slice(0, 14));
+        setLog((l) => [line, ...l].slice(0, 8));
+        // A settlement's card starts at the score its caption quotes, so the two always agree.
+        if (e.scoreBefore !== undefined) {
+          const [key, score, label] = [e.seller.toLowerCase(), e.scoreBefore, e.labelBefore];
+          setStanding((all) => (all[key] ? { ...all, [key]: { ...all[key], score, label: label ?? all[key].label } } : all));
+        }
         EventBus.emit("play", e);
         await waitDone(e.key);
-        await sleep(n === null ? 300 : 700);
+        settle(e);
+        await sleep(e.kind === "vouch" ? 150 : m.kind === "live" ? 300 : 700);
       }
       playing = false;
-      if (stopped || n === null || !data) return;
-      setCaption({ key: "end", text: `Replay finished: the last ${Math.min(n, data.events.length)} real events. Starting again in 5 s.`, href: null, tone: "muted" });
+      if (stopped || !data) return;
+      if (m.kind === "live") return idle(data);
+      setCaption({ key: "end", text: "Replay finished: every event above is a real transaction on Hedera testnet (or a real ERC-8004 review). Starting again in 5 s.", href: null, tone: "muted" });
       await sleep(5000);
       if (!stopped) begin();
     };
@@ -99,10 +202,11 @@ export function Town() {
       try {
         const next = await fetchData();
         setError(null);
+        setData(next);
         const fresh = next.events.filter((e) => !seen.has(e.key));
         data = next;
-        if (!seen.size) return begin(); // first load
-        if (n !== null) return; // a replay plays its fixed window only
+        if (!seen.size) return begin(); // first load (or the intro is still open)
+        if (m.kind !== "live") return; // a replay plays its fixed window only
         fresh.forEach((e) => seen.add(e.key));
         queue.push(...fresh);
         void drain();
@@ -112,8 +216,10 @@ export function Town() {
     };
 
     const offs = [
+      EventBus.on("progress", setProgress),
       EventBus.on("ready", () => {
         ready = true;
+        setProgress(1);
         begin();
       }),
       EventBus.on("select", setSelected),
@@ -127,50 +233,276 @@ export function Town() {
     };
   }, []);
 
+  const dismissIntro = () => {
+    storage.markSeen();
+    introDone.current = true;
+    setIntro(false);
+    startRef.current();
+  };
+
+  const sellers = data ? data.agents.filter((a) => a.role !== "buyer").slice(0, STALL_X.length) : [];
+  const stage = { width: ART.w * k, height: ART.h * k, "--k": k } as CSSProperties;
+  const pct = Math.round((0.1 + 0.45 * progress + (data ? 0.45 : 0)) * 100);
+
   return (
-    <div className="town">
-      {replay !== null && (
-        <p className="badge warn town-replay">
-          REPLAY of real transactions: the last {replay} events from Hedera testnet, at a watchable pace. <a href="/town">Watch live</a>
-        </p>
-      )}
-      {error && <p className="bad">{error}</p>}
-      <PhaserTown />
-      <p className={`town-caption ${caption?.tone ?? ""}`}>
-        {caption?.text ?? "Loading real events..."}{" "}
-        {caption?.href && (
-          <a href={caption.href} target="_blank" rel="noreferrer">
-            HashScan
-          </a>
+    <div className="home">
+      <div className="mode-bar" style={{ width: ART.w * k }}>
+        {mode?.kind === "live" ? (
+          <span>
+            <span className="pill live">LIVE</span> Real transactions on Hedera testnet as they happen
+          </span>
+        ) : (
+          <span>
+            <span className="pill replay">REPLAY</span> Replay of real transactions:{" "}
+            {mode?.kind === "last"
+              ? `the last ${mode.n} events`
+              : segment?.kind === "sybil"
+                ? `Sybil attack (${when(segment.at)})`
+                : segment
+                  ? `latest demo run (${when(segment.at)})`
+                  : "latest demo run"}
+          </span>
         )}
-      </p>
-      {selected && (
-        <p className="town-selected">
-          <strong>{selected.title}</strong>:{" "}
-          {selected.links.map((l) => (
-            <a key={l.href} href={l.href} target="_blank" rel="noreferrer">
-              {l.label}{" "}
-            </a>
-          ))}
-          <button type="button" onClick={() => setSelected(null)}>
-            close
-          </button>
-        </p>
-      )}
-      {log.length > 0 && (
-        <ol className="town-log small">
-          {log.map((l, i) => (
-            <li key={`${l.key}-${i}`} className={l.tone}>
-              {l.text}{" "}
-              {l.href && (
-                <a href={l.href} target="_blank" rel="noreferrer">
-                  tx
-                </a>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
+        <span className="toggle" role="group" aria-label="Mode">
+          <a href="/" aria-current={mode?.kind !== "live" ? "true" : undefined}>
+            Replay
+          </a>
+          <a href="/?live" aria-current={mode?.kind === "live" ? "true" : undefined}>
+            Live
+          </a>
+        </span>
+      </div>
+
+      <div className="town-stage" style={stage}>
+        <PhaserTown />
+        {started && !intro && (
+          <p className={`town-caption ${caption?.tone ?? ""}`}>
+            {caption?.text ?? "Ready."}{" "}
+            {caption?.href && (
+              <a href={caption.href} target="_blank" rel="noreferrer">
+                HashScan
+              </a>
+            )}
+          </p>
+        )}
+        {started &&
+          sellers.map((a, i) => {
+            const s = standing[a.address.toLowerCase()] ?? { score: a.score, label: a.label, raw: a.raw, reviews: a.reviews };
+            const ignored = a.ignoredReviews > 0 && s.raw !== null && Math.abs(s.raw - s.score) >= 10;
+            return (
+              <button key={a.address} type="button" className="stall-card" style={{ left: `${(STALL_X[i]! / 20) * 100}%` }} onClick={() => setSelected({ kind: "agent", address: a.address })}>
+                <span className="stall-name">
+                  {a.name}
+                  <span className="ens-parent">{a.ens ? a.ens.slice(a.name.length) : ""}</span>
+                  {a.role === "shady" && <span className="tag bad">adversary</span>}
+                </span>
+                <span className={`stall-grounded ${tone(s.score)}`}>
+                  <small>grounded</small> <b key={s.score}>{s.score.toFixed(1)}</b> <small>{s.label}</small>
+                </span>
+                <span className="stall-raw">
+                  raw {s.raw === null ? "none" : s.raw.toFixed(0)} <span key={s.reviews}>({s.reviews} reviews)</span> {ignored && <em>ignored</em>}
+                </span>
+              </button>
+            );
+          })}
+        {!started && (
+          <div className="town-loading" role="status">
+            <h1>Recourse</h1>
+            <p className="tagline">Chargebacks and credit scores for AI agents</p>
+            <p>Pay-on-delivery escrow for agent-to-agent payments, and a reputation score built only from paid, settled jobs.</p>
+            <div className="bar" aria-label={`Loading, ${pct}%`}>
+              <span style={{ width: `${pct}%` }} />
+            </div>
+            <p className="small muted">{error ?? (data ? "Drawing the town..." : "Reading Hedera testnet (the first load can take a few seconds on free hosting)...")}</p>
+          </div>
+        )}
+        {started && intro && (
+          <div className="town-intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+            <h2 id="intro-title">Every animation here is a real USDC payment on Hedera testnet.</h2>
+            <p>Watch a scammer get caught, and fake reviews get ignored.</p>
+            <ul className="small">
+              <li>Coins into the chest: a buyer pays into escrow, not to the seller.</li>
+              <li>A parcel: the seller delivers. Coins to the seller: the buyer released payment.</li>
+              <li>REFUNDED: the verifier rejected junk and the buyer got every cent back.</li>
+              <li>A ghost with +5★: a fake ERC-8004 review. The raw score counts it; the grounded score ignores it.</li>
+              <li>A shield: a buyer with a minimum score refuses before any money moves.</li>
+            </ul>
+            <p className="small">Click any stall for its ENS name, receipts and what it would cost to fake its score.</p>
+            <button type="button" onClick={dismissIntro} autoFocus>
+              {mode?.kind === "live" ? "Start watching" : "Watch the replay"}
+            </button>
+          </div>
+        )}
+      </div>
+      {error && started && <p className="bad small">{error}</p>}
+
+      <details className="event-log" open={margin >= 240} style={{ width: margin >= 240 ? margin : 320 }}>
+        <summary>Event log</summary>
+        {log.length === 0 ? (
+          <p className="small muted">No events yet.</p>
+        ) : (
+          <ol>
+            {log.map((l, i) => (
+              <li key={`${l.key}-${i}`} className={l.tone}>
+                {l.text}{" "}
+                {l.href && (
+                  <a href={l.href} target="_blank" rel="noreferrer">
+                    HashScan
+                  </a>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </details>
+
+      {selected && data && <SidePanel sel={selected} data={data} onClose={() => setSelected(null)} />}
     </div>
+  );
+}
+
+function SidePanel({ sel, data, onClose }: { sel: Selection; data: TownData; onClose: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  const agent = sel.kind === "agent" ? data.agents.find((a) => a.address.toLowerCase() === sel.address.toLowerCase()) : undefined;
+  return (
+    <div className="panel-backdrop" onClick={onClose}>
+      <aside className="side-panel" role="dialog" aria-modal="true" aria-label="Details" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="close" onClick={onClose} aria-label="Close">
+          ×
+        </button>
+        {agent ? (
+          <AgentPanel a={agent} data={data} />
+        ) : sel.kind === "escrow" ? (
+          <>
+            <h2>Recourse escrow</h2>
+            <p>
+              Buyers pay into this contract on Hedera testnet, not to the seller. It releases the money when the buyer accepts the delivery, and refunds the buyer in full
+              when the neutral verifier rejects it or nothing arrives in time. Every settlement leaves a receipt on chain.
+            </p>
+            <p>
+              <a href={data.links.escrow} target="_blank" rel="noreferrer">
+                The contract on HashScan
+              </a>
+            </p>
+          </>
+        ) : sel.kind === "visitor" ? (
+          <>
+            <h2>{sel.title}</h2>
+            <p className="small">A buyer wallet seen in the escrow&apos;s events.</p>
+            <p>
+              <a href={`${data.links.account}${sel.address}`} target="_blank" rel="noreferrer">
+                Its account on HashScan
+              </a>
+            </p>
+          </>
+        ) : null}
+        <p className="small muted">Chain data as of {when(data.at)}; every value here is read from Hedera testnet and Sepolia ENS.</p>
+      </aside>
+    </div>
+  );
+}
+
+function AgentPanel({ a, data }: { a: TownAgent; data: TownData }) {
+  const { amount, who } = naming(data);
+  const d = a.detail;
+  return (
+    <>
+      <h2>
+        {a.ens ?? a.name} {a.role === "shady" && <span className="badge bad">DEMO ADVERSARY</span>}
+      </h2>
+      <p className="small">
+        {a.links.ens && (
+          <>
+            <a href={a.links.ens} target="_blank" rel="noreferrer">
+              Open in ENS app
+            </a>
+            {" · "}
+          </>
+        )}
+        <a href={a.links.account} target="_blank" rel="noreferrer">
+          HashScan account
+        </a>
+        {" · "}ERC-8004 agentId {a.erc8004Id ?? "none"}
+      </p>
+      <div className="panel-scores">
+        <div>
+          <div className="muted small">Grounded (receipts only)</div>
+          <div className={`hero-sm ${tone(a.score)}`}>{a.score.toFixed(1)}</div>
+          <div className="small">
+            {a.label}, confidence {(a.confidence * 100).toFixed(0)}%
+          </div>
+        </div>
+        <div>
+          <div className="muted small">Raw ERC-8004 (any review)</div>
+          <div className="hero-sm muted">{a.raw === null ? "none" : a.raw.toFixed(1)}</div>
+          <div className="small">
+            {a.reviews} reviews{a.ignoredReviews > 0 && `, ${a.ignoredReviews} ignored (no paid receipt behind them)`}
+          </div>
+        </div>
+      </div>
+      {d && (
+        <>
+          <p className="small">
+            From receipts: {d.released} released, {d.rejected} rejected by the verifier, {d.noDelivery} not delivered.
+            {d.sameOperator > 0 && ` ${d.sameOperator} between our own demo agents (same operator).`}
+            {d.excluded > 0 && ` ${d.excluded} excluded (self-dealing or funding-linked).`}
+          </p>
+          <h3>Cost to fake +10</h3>
+          <p className="small">
+            Raw: <strong>{usd(d.costToFake.rawUsd)}</strong>. Grounded: <strong>{usd(d.costToFake.groundedUsd)}</strong> ({d.costToFake.requirement}).
+          </p>
+          <h3>Last receipts</h3>
+          {d.receipts.length === 0 ? (
+            <p className="small muted">None yet.</p>
+          ) : (
+            <ul className="receipts small">
+              {d.receipts.map((r) => (
+                <li key={r.jobId}>
+                  {r.sold ? `sold to ${who(r.counterparty)}` : `bought from ${who(r.counterparty)}`}, {amount(r.amount)}:{" "}
+                  <span className={r.outcome === 0 ? "good" : "bad"}>{["released", "refunded (nothing delivered)", "refunded (rejected by the verifier)"][r.outcome] ?? `outcome ${r.outcome}`}</span>, {when(r.at * 1000)}{" "}
+                  {r.tx && (
+                    <a href={`${data.links.tx}${r.tx}`} target="_blank" rel="noreferrer">
+                      HashScan
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {d.pnl && (
+            <>
+              <h3>P&amp;L (from escrow receipts)</h3>
+              <table className="small">
+                <tbody>
+                  <tr>
+                    <td>Outside revenue</td>
+                    <td>{amount(d.pnl.outsideRevenue)}</td>
+                  </tr>
+                  <tr>
+                    <td>Revenue from our own demo agents (not external)</td>
+                    <td>{amount(d.pnl.demoRevenue)}</td>
+                  </tr>
+                  <tr>
+                    <td>Costs: probes bought through the escrow</td>
+                    <td>-{amount(d.pnl.costs)}</td>
+                  </tr>
+                  <tr>
+                    <td>Net including demo-agent revenue</td>
+                    <td>{amount(d.pnl.net)}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p className="small">
+                <a href="/pnl">Full P&amp;L</a>
+              </p>
+            </>
+          )}
+        </>
+      )}
+    </>
   );
 }
