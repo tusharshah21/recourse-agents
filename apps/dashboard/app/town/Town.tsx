@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { OPERATOR_BUYER_LABEL, REFUSED_BUYER_LABEL, townStart, type TownData, type TownEvent } from "../../lib/town";
 import { EventBus, type Selection } from "./EventBus";
 
-const PhaserTown = dynamic(() => import("./PhaserTown"), { ssr: false, loading: () => <p className="muted">Loading the town...</p> });
+const PhaserTown = dynamic(() => import("./PhaserTown"), { ssr: false, loading: () => <p className="muted">Loading the town (the first load may take a few seconds: free hosting)...</p> });
 const POLL_MS = 10_000;
 
 interface Line {

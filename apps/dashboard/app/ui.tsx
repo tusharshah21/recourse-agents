@@ -5,7 +5,8 @@ import { CACHE_SECONDS, link, nameOf, short } from "../lib/data";
 export function AsOf({ at }: { at: number }) {
   return (
     <p className="muted small">
-      Chain data as of {new Date(at).toISOString().slice(11, 19)} UTC (refreshed every {CACHE_SECONDS} s).
+      Chain data as of {new Date(at).toISOString().slice(11, 19)} UTC (refreshed every {CACHE_SECONDS} s). The first load after a quiet spell may take a few
+      seconds (free hosting).
     </p>
   );
 }
