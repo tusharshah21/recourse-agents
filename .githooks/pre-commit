@@ -16,3 +16,15 @@ if ! command -v gitleaks >/dev/null 2>&1; then
   exit 1
 fi
 gitleaks git --pre-commit --staged --redact --no-banner --exit-code 1
+
+# 3. Solidity formatting, as CI checks it (contracts job: forge fmt --check). Only when .sol files are staged.
+if git diff --cached --name-only --diff-filter=ACMR | grep -q '^contracts/.*\.sol$'; then
+  if ! command -v forge >/dev/null 2>&1; then
+    echo "pre-commit: forge is not installed; it is needed to check staged Solidity with forge fmt --check" >&2
+    exit 1
+  fi
+  if ! (cd contracts && forge fmt --check >/dev/null); then
+    echo "pre-commit: Solidity is not formatted; run: cd contracts && forge fmt" >&2
+    exit 1
+  fi
+fi
