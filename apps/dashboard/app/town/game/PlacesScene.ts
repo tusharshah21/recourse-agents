@@ -4,7 +4,7 @@
 // character the caption is about. Five Kenney buildings with an emblem each open the pages as in-game panels.
 import * as Phaser from "phaser";
 import { OPERATOR_BUYER_LABEL, PLACES, REFUSED_BUYER_LABEL, townLayout, type Place, type TownEvent } from "../../../lib/town";
-import { EventBus, type TownCast } from "../EventBus";
+import { EventBus, type SceneRects, type TownCast } from "../EventBus";
 import { type Actor, F, FONT, hash, type Pt, S, T, TownScene, WIDTH } from "./TownScene";
 
 const lower = (a: string) => a.toLowerCase();
@@ -106,6 +106,7 @@ export class PlacesScene extends TownScene {
     const offs = [
       EventBus.on("visit", (p) => this.visit(p)),
       EventBus.on("closed", () => this.close()),
+      EventBus.on("rects", (reply) => reply(this.tourRects())),
       EventBus.on("highlight", (e) => {
         const w = this.walkers.get(lower(e.jobId ?? e.key));
         this.focusOn(w?.box ?? this.sellers.get(lower(e.seller))?.actor.sprite ?? null, w?.tag);
@@ -236,6 +237,28 @@ export class PlacesScene extends TownScene {
     this.focusTag = tag ?? null;
     tag?.setColor("#ffd43b");
     this.focused = o;
+  }
+
+  /** For the tour (read only): where the chest, Shady's stall and the five buildings are on screen, in CSS pixels. */
+  private tourRects(): SceneRects {
+    const cam = this.cameras.main; // origin top-left (fit), so screen = (world - scroll) * zoom, in device pixels
+    const d = window.devicePixelRatio || 1;
+    const screen = (x0: number, y0: number, x1: number, y1: number) => ({
+      x: ((x0 - cam.scrollX) * cam.zoom) / d,
+      y: ((y0 - cam.scrollY) * cam.zoom) / d,
+      w: ((x1 - x0) * cam.zoom) / d,
+      h: ((y1 - y0) * cam.zoom) / d,
+    });
+    const c = this.chest.getBounds();
+    const shady = [...this.sellers.values()].find((s) => s.agent.role === "shady");
+    const cols = BUILDINGS.flatMap((b) => [...b.tiles.map((t) => t[0]), b.door[0]]);
+    return {
+      chest: screen(c.left, c.top, c.right, c.bottom),
+      // the house (rows 1 and 2) and the seller standing below it
+      shady: shady ? screen(shady.stall.x - 1.5 * T, T, shady.stall.x + 1.5 * T, 4.1 * T) : null,
+      // every building with its emblem
+      buildings: screen(Math.min(...cols) * T, (Math.min(...BUILDINGS.map((b) => b.top)) - 1) * T, (Math.max(...cols) + 1) * T, 12 * T),
+    };
   }
 
   // ---- buildings ----

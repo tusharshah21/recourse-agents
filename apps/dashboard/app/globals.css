@@ -146,3 +146,20 @@ main:has(.home.full) { padding: 0; }
 .bar-right { display: inline-flex; align-items: center; gap: 0.6rem; }
 .fs { font: 600 0.85rem var(--mono); padding: 0.15rem 0.6rem; background: none; color: var(--muted); border: 2px solid var(--line); border-radius: 0.3rem; cursor: pointer; }
 .fs:hover, .fs:focus-visible { color: var(--text); border-color: var(--warn); outline: none; }
+
+/* The guided tour (TOUR_ON): everything dimmed but the target (a cut-out with a ring), and a small card. */
+.tour { position: fixed; inset: 0; z-index: 70; }
+.tour-hole { position: absolute; border-radius: 6px; box-shadow: 0 0 0 200vmax rgba(5, 7, 10, 0.72); outline: 3px solid var(--warn); transition: left 0.25s ease, top 0.25s ease, width 0.25s ease, height 0.25s ease; }
+.tour-dim { position: absolute; inset: 0; background: rgba(5, 7, 10, 0.72); }
+.tour-card { position: absolute; width: min(360px, calc(100vw - 24px)); box-sizing: border-box; padding: 0.75rem 1rem 0.85rem; background: var(--panel); color: var(--text); border: 2px solid #000; box-shadow: 4px 4px 0 #000; border-radius: 0.3rem; }
+.tour-card h2 { margin: 0.1rem 0 0.35rem; font: 700 1.05rem var(--mono); color: var(--warn); }
+.tour-card p { margin: 0; line-height: 1.45; }
+.tour-count { font: 0.75rem var(--mono); color: var(--muted); }
+.tour-buttons { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.75rem; }
+.tour-buttons button { font: 600 0.85rem var(--mono); padding: 0.25rem 0.75rem; background: none; color: var(--text); border: 2px solid var(--line); border-radius: 0.3rem; cursor: pointer; }
+.tour-buttons button:disabled { opacity: 0.4; cursor: default; }
+.tour-buttons .tour-skip { margin-right: auto; color: var(--muted); }
+.tour-buttons .tour-next { background: var(--warn); color: #111; border-color: var(--warn); }
+.tour-buttons button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.intro-tour { margin-left: 0.6rem; }
+@media (prefers-reduced-motion: reduce) { .tour-hole { transition: none; } }

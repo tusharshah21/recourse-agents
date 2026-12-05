@@ -6,9 +6,10 @@
 // replayPlan); `?live`, only new events; `?replay=N`, the last N events (the old /town?replay=N links).
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { OPERATOR_BUYER_LABEL, PLACES, PLACES_ON, REFUSED_BUYER_LABEL, devicePx, townLayout, townStart, type Place, type ReplaySegment, type Standing, type TownAgent, type TownData, type TownEvent } from "../../lib/town";
+import { OPERATOR_BUYER_LABEL, PLACES, PLACES_ON, REFUSED_BUYER_LABEL, TOUR_ON, devicePx, townLayout, townStart, type Place, type ReplaySegment, type Standing, type TownAgent, type TownData, type TownEvent } from "../../lib/town";
 import { Ensip25Tag } from "../ensip25";
 import { EventBus, type Selection } from "./EventBus";
+import { Tour, tourDone } from "./Tour";
 
 const PhaserTown = dynamic(() => import("./PhaserTown"), { ssr: false, loading: () => null });
 const POLL_MS = 10_000;
@@ -47,6 +48,24 @@ const storage = {
     }
   },
 };
+
+// The tour pauses the replay: the queue waits before its next event (and its fallback timer does not run out),
+// and the scene freezes mid-animation; resuming lets both go on from where they were.
+let gate: { wait: Promise<void>; open: () => void } | null = null;
+const pauseReplay = () => {
+  if (gate) return;
+  let open = () => {};
+  const wait = new Promise<void>((r) => (open = r));
+  gate = { wait, open };
+  EventBus.emit("pause", true);
+};
+const resumeReplay = () => {
+  const g = gate;
+  gate = null;
+  EventBus.emit("pause", false);
+  g?.open();
+};
+const unpaused = () => gate?.wait ?? Promise.resolve();
 
 function naming(d: TownData) {
   const amount = (units: string) => `${(Number(units) / 10 ** d.tokenDecimals).toString()} ${d.tokenSymbol}`;
@@ -100,6 +119,8 @@ export function Town({ place = null }: { place?: Place | null }) {
   const [k, setK] = useState(3);
   const [margin, setMargin] = useState(0); // px beside the stage, where the event log sits when it fits
   const [pos, setPos] = useState({ ox: 0, oy: 0 }); // PLACES_ON: where the map sits in the full-screen canvas
+  const [tour, setTour] = useState(false);
+  const [toured, setToured] = useState(false);
   const startRef = useRef<() => void>(() => {});
   const introDone = useRef(false);
 
@@ -145,7 +166,9 @@ export function Town({ place = null }: { place?: Place | null }) {
     const waitDone = (key: string) =>
       new Promise<void>((resolve) => {
         const off = EventBus.on("done", (k) => k === key && (off(), clearTimeout(t), resolve()));
-        const t = setTimeout(() => (off(), resolve()), 8000);
+        // The fallback does not run out while the tour has the replay paused: it starts again on resume.
+        const arm = (): ReturnType<typeof setTimeout> => setTimeout(() => (gate ? void unpaused().then(() => (t = arm())) : (off(), resolve())), 8000);
+        let t = arm();
       });
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const idle = (d: TownData) =>
@@ -187,7 +210,9 @@ export function Town({ place = null }: { place?: Place | null }) {
       if (playing) return;
       playing = true;
       while (!stopped && queue.length && data) {
-        const e = queue.shift()!;
+        await unpaused();
+        const e = queue.shift();
+        if (!e || stopped) break;
         const seg = data.replay.segments.find((g) => g.firstKey === e.key);
         if (m.kind === "plan" && seg) {
           setSegment(seg);
@@ -216,6 +241,7 @@ export function Town({ place = null }: { place?: Place | null }) {
       if (m.kind === "live") return idle(data);
       setCaption({ key: "end", text: "Replay finished: every event above is a real transaction on Hedera testnet (or a real ERC-8004 review). Starting again in 5 s.", href: null, tone: "muted" });
       await sleep(5000);
+      await unpaused();
       if (!stopped) begin();
     };
 
@@ -257,6 +283,18 @@ export function Town({ place = null }: { place?: Place | null }) {
       offs.forEach((f) => f());
     };
   }, []);
+
+  useEffect(() => setToured(tourDone.get()), []);
+  const startTour = () => {
+    pauseReplay();
+    setTour(true);
+  };
+  const endTour = () => {
+    tourDone.set();
+    setToured(true);
+    setTour(false);
+    resumeReplay();
+  };
 
   const dismissIntro = () => {
     storage.markSeen();
@@ -312,6 +350,11 @@ export function Town({ place = null }: { place?: Place | null }) {
               Live
             </a>
           </span>
+          {TOUR_ON && started && (
+            <button type="button" className="fs tour-start" onClick={startTour}>
+              {toured ? "Tour" : "Take the tour"}
+            </button>
+          )}
           {PLACES_ON && <FullscreenButton />}
         </span>
       </div>
@@ -388,6 +431,18 @@ export function Town({ place = null }: { place?: Place | null }) {
             <button type="button" onClick={dismissIntro} autoFocus>
               {mode?.kind === "live" ? "Start watching" : "Watch the replay"}
             </button>
+            {TOUR_ON && (
+              <button
+                type="button"
+                className="intro-tour"
+                onClick={() => {
+                  startTour(); // paused first, so the replay waits at its first event
+                  dismissIntro();
+                }}
+              >
+                Take a 30-second tour
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -421,6 +476,7 @@ export function Town({ place = null }: { place?: Place | null }) {
 
       {selected && data && <SidePanel sel={selected} data={data} onClose={() => setSelected(null)} />}
       {panel && <PlacePanel place={panel} onClose={closePanel} />}
+      {tour && <Tour onClose={endTour} />}
     </div>
   );
 }

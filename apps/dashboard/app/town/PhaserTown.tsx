@@ -5,6 +5,7 @@
 import * as Phaser from "phaser";
 import { useEffect, useRef } from "react";
 import { devicePx, PLACES_ON } from "../../lib/town";
+import { EventBus } from "./EventBus";
 import { PlacesScene } from "./game/PlacesScene";
 import { HEIGHT, TownScene, WIDTH } from "./game/TownScene";
 
@@ -38,7 +39,10 @@ export default function PhaserTown() {
       game.scale.resize(devicePx(window.innerWidth, d), devicePx(window.innerHeight, d));
     };
     if (PLACES_ON) window.addEventListener("resize", fit);
+    // The tour freezes the scene where it is (tweens and timers stop) and lets it go on afterwards.
+    const offPause = EventBus.on("pause", (p) => (p ? game.scene.pause("town") : game.scene.resume("town")));
     return () => {
+      offPause();
       window.removeEventListener("resize", fit);
       game.destroy(true);
       if (current === game) current = null;

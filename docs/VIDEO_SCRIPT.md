@@ -41,4 +41,5 @@ The home page replays the latest real run by default, so a fresh run before reco
 - [ ] Tabs open in this order, each loaded once beforehand so no cold load is on camera (except the 0:20 tab, which should show the loading screen): home page (fresh private window; the 2:05 and 2:18 shots are its Watchtower and Registry, so just before recording open https://dashboard-vvu9-three.vercel.app/sybil and /agents once in a normal window to warm the server), the HashScan release, the HashScan refund, the HCS ledger topic, the ENS app (shady, records tab), the ENS explorer roles page.
 - [ ] Microphone level checked; room quiet.
 - [ ] In the edit: cut every wait (page loads, walking between stalls); never change playback speed. Intro under 20 seconds.
+- [ ] Do not use the guided tour in the video ("Take the tour", top right). At most, one second of its button in the 3:05 shot; the timings above stay as they are.
 - [ ] After the edit: total between 2:00 and 4:00 (aim for 3:30); upload unlisted; put the URL in `docs/SUBMISSION.md` and in the README's "Demo video" line.

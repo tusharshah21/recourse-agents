@@ -42,6 +42,8 @@ export const REFUSED_BUYER_LABEL = "demo buyer 3 (minimum score set)";
  * inlined), so flipping it needs a redeploy.
  */
 export const PLACES_ON = process.env.NEXT_PUBLIC_TOWN_PLACES !== "off";
+/** The guided tour over the full-screen town (an overlay only); NEXT_PUBLIC_TOUR=off removes it. */
+export const TOUR_ON = PLACES_ON && process.env.NEXT_PUBLIC_TOUR !== "off";
 
 /** Full-screen town (PLACES_ON): height of the bar above the map (Places, replay label, Replay/Live, full screen). */
 export const TOP_BAR = 44;
