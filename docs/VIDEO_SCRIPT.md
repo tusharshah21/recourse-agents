@@ -33,7 +33,7 @@ The home page replays the latest real run by default, so a fresh run before reco
 
 ## Recording checklist
 
-- [ ] Screen at 1920 x 1080; record at 1080p (720p is the minimum), 30 fps or more. At browser zoom 100% the town draws at exactly 4x (1280 x 832), with the event log beside it.
+- [ ] Screen at 1920 x 1080; record at 1080p (720p is the minimum), 30 fps or more. Record in browser full screen: press "f" on the home page (or the "Full screen (f)" button, top right; "f" or Esc leaves it). The town then fills the whole 1920 x 1080 screen: the map draws at exactly 4x (1280 x 832, centred), scenery runs to the edges, and the event log sits in the left margin. Keep browser zoom at 100%.
 - [ ] Your own voice, recorded live or as a separate voiceover track; no text-to-speech.
 - [ ] Bookmarks bar hidden (Ctrl+Shift+B), extensions hidden, a private window (logged out, like a judge). The intro card shows only on the first visit in a browser, so use a fresh private window for the 0:20 shot.
 - [ ] Notifications off: Windows Focus (Do not disturb), Discord, Slack and mail closed.
