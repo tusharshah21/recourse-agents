@@ -20,9 +20,9 @@ async function main() {
   if (!key || !resolver) throw new Error("needs SCORER_PRIVATE_KEY and ENS_APP_RESOLVER_ADDRESS");
   const rpc = t.env.SEPOLIA_RPC_URL ?? "https://ethereum-sepolia-rpc.publicnode.com";
   const sepolia = createPublicClient({ chain: sepoliaChain(rpc), transport: http(rpc, { timeout: 30_000 }) });
-  const account = privateKeyToAccount(key as `0x${string}`);
+  const account = privateKeyToAccount(key);
   const name = `shady.${t.env.ENS_PARENT_NAME}`;
-  const call = { address: resolver as `0x${string}`, abi: resolverAbi, functionName: "setText", args: [dns(name), "url", "scorer write outside its grant: must be rejected"] } as const;
+  const call = { address: resolver, abi: resolverAbi, functionName: "setText", args: [dns(name), "url", "scorer write outside its grant: must be rejected"] } as const;
   console.log(`scorer ${account.address} tries setText(${name}, "url") on resolver ${resolver}`);
 
   const reason = await sepolia.simulateContract({ account, ...call }).then(
