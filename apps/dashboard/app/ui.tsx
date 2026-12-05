@@ -11,8 +11,8 @@ export function AsOf({ at }: { at: number }) {
 }
 
 /** An address as our agent's name (or the operator label) when it is one of ours, linked to HashScan. */
-export async function Addr({ a }: { a: Address }) {
-  const name = await nameOf(a);
+export async function Addr({ a, label }: { a: Address; label?: string }) {
+  const name = label ?? (await nameOf(a));
   return (
     <a href={link.account(a)} target="_blank" rel="noreferrer" title={a}>
       {name ?? short(a)}

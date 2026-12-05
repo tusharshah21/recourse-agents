@@ -24,6 +24,10 @@ export interface TownEvent {
 
 /** How the escrow's fee recipient (our deployer) is named wherever it appears. */
 export const OPERATOR_LABEL = "Recourse operator (deployer, fee recipient)";
+/** The operator wallet only ever buys as the hosted demo's second naive scam victim (testnet:demo --hosted, D-019). */
+export const OPERATOR_BUYER_LABEL = "naive demo buyer 2 (operator wallet)";
+/** Only our demo writes refusals (D-024): its third buyer, a fresh wallet each run with the minimum score set. */
+export const REFUSED_BUYER_LABEL = "demo buyer 3 (minimum score set)";
 
 export interface TownAgent {
   name: string;

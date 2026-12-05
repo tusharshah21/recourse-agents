@@ -4,7 +4,7 @@
 // N real events (default 20) at a watchable pace, clearly labelled; nothing is ever invented.
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { OPERATOR_LABEL, townStart, type TownData, type TownEvent } from "../../lib/town";
+import { OPERATOR_BUYER_LABEL, REFUSED_BUYER_LABEL, townStart, type TownData, type TownEvent } from "../../lib/town";
 import { EventBus, type Selection } from "./EventBus";
 
 const PhaserTown = dynamic(() => import("./PhaserTown"), { ssr: false, loading: () => <p className="muted">Loading the town...</p> });
@@ -20,7 +20,7 @@ interface Line {
 const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;
 
 function describe(e: TownEvent, d: TownData): Line {
-  const who = (a: string) => d.agents.find((x) => x.address.toLowerCase() === a.toLowerCase())?.name ?? (a.toLowerCase() === d.operator?.toLowerCase() ? OPERATOR_LABEL : `visitor ${short(a)}`);
+  const who = (a: string) => d.agents.find((x) => x.address.toLowerCase() === a.toLowerCase())?.name ?? (a.toLowerCase() === d.operator?.toLowerCase() ? OPERATOR_BUYER_LABEL : `visitor ${short(a)}`);
   const amt = e.amount ? `${(Number(e.amount) / 10 ** d.tokenDecimals).toString()} ${d.tokenSymbol}` : "";
   const score = e.scoreBefore !== undefined && e.scoreAfter !== undefined ? `; ${who(e.seller)}'s grounded score ${e.scoreBefore} to ${e.scoreAfter}` : "";
   const href = e.link ?? (e.tx ? `${d.links.tx}${e.tx}` : null);
@@ -30,7 +30,7 @@ function describe(e: TownEvent, d: TownData): Line {
     released: `Escrow released ${amt} to ${who(e.seller)}${score}`,
     refunded: `REFUNDED: ${amt} back to ${who(e.buyer)} (${e.reason ?? "refund"})${score}`,
     vouch: `Reviewer ${short(e.buyer)} posted a ${e.value ?? "?"}/100 ERC-8004 review of ${who(e.seller)}: ignored (${e.reason ?? "no receipt"}); grounded score unchanged`,
-    refusal: `${who(e.buyer)} refused to pay ${who(e.seller)} before any money moved (${e.reason ?? "firewall"})`,
+    refusal: `${REFUSED_BUYER_LABEL} refused to pay ${who(e.seller)} before any money moved (${e.reason ?? "firewall"})`,
   }[e.kind];
   const tone = e.kind === "refunded" || e.kind === "refusal" ? "bad" : e.kind === "released" ? "good" : e.kind === "vouch" ? "muted" : "";
   return { key: e.key, text, href, tone };

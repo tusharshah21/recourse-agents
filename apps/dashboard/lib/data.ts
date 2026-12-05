@@ -8,7 +8,7 @@ import { hederaChain, sepoliaChain } from "@recourse/shared";
 import { loadWorld, type WorldConfig } from "@recourse/shared/world";
 import { createPublicClient, getAddress, http, keccak256, parseAbi, toHex, type Address } from "viem";
 import { swr } from "./swr";
-import { OPERATOR_LABEL, townEvents, townRefusals, type TownData } from "./town";
+import { OPERATOR_BUYER_LABEL, townEvents, townRefusals, type TownData } from "./town";
 
 // An empty variable (as Vercel and shells can leave them) means "use the default", hence `||`, not `??`.
 const env = (key: string, fallback: string) => process.env[key] || fallback;
@@ -46,13 +46,16 @@ const operator = swr(
   () => chain().reader.readContract({ address: world().escrow, abi: parseAbi(["function feeRecipient() view returns (address)"]), functionName: "feeRecipient" }).catch(() => null),
   CACHE_SECONDS * 1000,
 );
-/** Our agent's name, or the operator label for the fee recipient, or null for anyone else. */
+/**
+ * Our agent's name, or null for anyone else. The fee recipient (operator) wallet appears in the feed, the Sybil page and
+ * the P&L only as a buyer, so it is named as the demo buyer it was; the P&L's fee line names it as fee recipient itself.
+ */
 export async function nameOf(a: Address) {
   const agent = getWorld()?.agents.find((x) => getAddress(x.address) === getAddress(a));
   if (agent) return agent.name;
   if (!getWorld()) return null;
   const op = (await operator()).value;
-  return op && getAddress(op) === getAddress(a) ? OPERATOR_LABEL : null;
+  return op && getAddress(op) === getAddress(a) ? OPERATOR_BUYER_LABEL : null;
 }
 
 // ENS (Sepolia, ENSv2, the contract set the official ENS app reads, D-020): names resolve through viem's default

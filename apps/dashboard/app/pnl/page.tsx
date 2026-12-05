@@ -1,4 +1,5 @@
 import { diligencePnl, fmt, getWorld, isDemoToken } from "../../lib/data";
+import { OPERATOR_LABEL } from "../../lib/town";
 import { Addr, AsOf, ConfigMissing } from "../ui";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ export default async function PnlPage() {
           </tr>
           <tr>
             <td className="muted">
-              Escrow fees on those sales (already netted above){p.operator && <>, paid to <Addr a={p.operator} /></>}
+              Escrow fees on those sales (already netted above){p.operator && <>, paid to <Addr a={p.operator} label={OPERATOR_LABEL} /></>}
             </td>
             <td className="muted">{fmt(p.fees)}</td>
           </tr>

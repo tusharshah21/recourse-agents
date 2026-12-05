@@ -2,7 +2,7 @@
 // chain event that React sends through the EventBus, then reports "done". It never reads the chain itself.
 // Art: Kenney Tiny Town and Tiny Dungeon (CC0, docs/CREDITS.md), 16 px tiles drawn at 3x.
 import * as Phaser from "phaser";
-import { OPERATOR_LABEL, type TownAgent, type TownEvent } from "../../../lib/town";
+import { OPERATOR_BUYER_LABEL, REFUSED_BUYER_LABEL, type TownAgent, type TownEvent } from "../../../lib/town";
 import { EventBus, type TownCast } from "../EventBus";
 
 const S = 3;
@@ -194,10 +194,11 @@ export class TownScene extends Phaser.Scene {
     return actor;
   }
 
-  private visitor(address: string) {
+  private visitor(address: string, name?: string, title?: string) {
     const frame = F.visitors[this.buyers.size % F.visitors.length]!;
-    // The full label is too wide for a buyer slot: the sprite says "Recourse operator", its click title and the captions say it all.
-    return lower(address) === this.operator ? this.buyerActor(address, frame, "Recourse operator", OPERATOR_LABEL) : this.buyerActor(address, frame);
+    // Full labels are too wide for a buyer slot: the sprite gets a short name, its click title and the captions say it all.
+    if (lower(address) === this.operator) [name, title] = ["naive demo buyer 2", OPERATOR_BUYER_LABEL];
+    return this.buyerActor(address, frame, name, title);
   }
 
   // ---- motion helpers ----
@@ -360,7 +361,7 @@ export class TownScene extends Phaser.Scene {
 
   /** A buyer's firewall refuses before paying: a shield with an X, and the buyer turns away. */
   private async refusal(e: TownEvent, s: { actor: Actor }) {
-    const buyer = this.where(e.buyer);
+    const buyer = this.sellers.get(lower(e.buyer))?.actor ?? this.visitor(e.buyer, "demo buyer 3", REFUSED_BUYER_LABEL);
     // The shield stands in front of the seller's stall; the buyer walks up to it, then turns back.
     const mid = { x: s.actor.home.x, y: s.actor.home.y + 1.5 * T };
     const near = { x: mid.x + (buyer.home.x < mid.x ? -0.9 : 0.9) * T, y: mid.y + 0.9 * T };
