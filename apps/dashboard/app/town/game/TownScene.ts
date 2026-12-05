@@ -18,7 +18,6 @@ export const F = {
     [24, 25, 26],
     [36, 37, 38],
   ],
-  trees: [4, 16, 5, 28, 3],
   roof: { red: [64, 65, 66], blue: [60, 61, 62] },
   wall: { wood: [84, 85, 84], stone: [88, 89, 88] },
   coin: 93,
@@ -30,6 +29,17 @@ export const F = {
   ghost: 121,
   role: { diligence: 84, prober: 112, shady: 111, judge: 96, buyer: 85 } as Record<string, number>,
   visitors: [98, 99, 100, 88, 86, 87],
+};
+/**
+ * Complete trees only, as [tile] or [top, bottom]: Kenney's tall trees are two tiles (3 over 15, 4 over 16), and either
+ * half alone looks cut off. 27 and 28 are small one-tile trees, 5 a bush.
+ */
+export const TREES: readonly (readonly number[])[] = [[4, 16], [27], [5], [28], [3, 15]];
+/** A stable pseudo-random number in [0, 1) per tile (no stripes, and the same tile after a resize). */
+export const hash = (x: number, y: number, salt: number) => {
+  let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(salt, 2246822519)) | 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 };
 const STALL_LEFT = [2, 6, 11, 15]; // tile columns of the four stalls (3 tiles wide)
 const BUYER_SLOTS = [3, 7, 13, 17, 10, 5, 15]; // tile columns on the bottom row
@@ -95,7 +105,7 @@ export class TownScene extends Phaser.Scene {
   }
 
   protected drawGround() {
-    for (let y = 0; y < 13; y++) for (let x = 0; x < 20; x++) this.tile("town", F.grass[(x * 7 + y * 13) % F.grass.length]!, x * T + T / 2, y * T + T / 2, 0);
+    for (let y = 0; y < 13; y++) for (let x = 0; x < 20; x++) this.tile("town", F.grass[Math.floor(hash(x, y, 1) * F.grass.length)]!, x * T + T / 2, y * T + T / 2, 0);
     // The town square, a 9-slice of dirt (columns 7..12, rows 6..9).
     for (let y = 6; y <= 9; y++)
       for (let x = 7; x <= 12; x++) {
@@ -103,7 +113,8 @@ export class TownScene extends Phaser.Scene {
         const col = x === 7 ? 0 : x === 12 ? 2 : 1;
         this.tile("town", F.plaza[row]![col]!, x * T + T / 2, y * T + T / 2, 0);
       }
-    this.trees.forEach((p, i) => this.tile("town", F.trees[i % F.trees.length]!, p.x * T + T / 2, p.y * T + T / 2, 2));
+    // A tall tree's top goes on the tile above its trunk; trees sit below the characters (depth 5).
+    this.trees.forEach((p, i) => TREES[i % TREES.length]!.forEach((f, j, all) => this.tile("town", f, p.x * T + T / 2, (p.y - all.length + 1 + j) * T + T / 2, 2)));
   }
 
   protected trees: Pt[] = [

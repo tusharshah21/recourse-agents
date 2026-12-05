@@ -47,14 +47,18 @@ export const PLACES_ON = process.env.NEXT_PUBLIC_TOWN_PLACES !== "off";
 export const TOP_BAR = 44;
 
 /**
- * Where the 20 x 13-tile map (320 x 208 art pixels) sits in a vw x vh viewport: the largest whole zoom k (screen px
- * per art pixel, so the pixels stay crisp) at which it fits under the top bar, and its top-left corner, centred.
- * Shared by the scene (camera) and React (the overlays over the map), so both agree to the pixel.
+ * Where the 20 x 13-tile map (320 x 208 art pixels) sits on a w x h canvas of device pixels: the largest whole zoom k
+ * (device px per art pixel, so the pixels stay crisp, also on 125% and 150% screens) at which it fits under the top
+ * bar, and its top-left corner, centred. Shared by the scene (camera) and React (the overlays, which divide by dpr).
  */
-export function townLayout(vw: number, vh: number) {
-  const k = Math.max(2, Math.floor(Math.min(vw / 320, (vh - TOP_BAR) / 208)));
-  return { k, ox: Math.floor((vw - 320 * k) / 2), oy: TOP_BAR + Math.max(0, Math.floor((vh - TOP_BAR - 208 * k) / 2)) };
+export function townLayout(w: number, h: number, dpr = 1) {
+  const bar = Math.ceil(TOP_BAR * dpr);
+  const k = Math.max(2, Math.floor(Math.min(w / 320, (h - bar) / 208)));
+  return { k, ox: Math.floor((w - 320 * k) / 2), oy: bar + Math.max(0, Math.floor((h - bar - 208 * k) / 2)) };
 }
+
+/** The canvas size in device pixels for a CSS size. */
+export const devicePx = (css: number, dpr: number) => Math.floor(css * dpr);
 
 /** The pages as buildings in the town, by route; x is the building's centre in tiles (the map is 20 wide). */
 export const PLACES = {

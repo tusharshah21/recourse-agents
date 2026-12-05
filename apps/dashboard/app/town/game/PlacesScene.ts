@@ -5,7 +5,7 @@
 import * as Phaser from "phaser";
 import { OPERATOR_BUYER_LABEL, PLACES, REFUSED_BUYER_LABEL, townLayout, type Place, type TownEvent } from "../../../lib/town";
 import { EventBus, type TownCast } from "../EventBus";
-import { type Actor, F, FONT, type Pt, S, T, TownScene, WIDTH } from "./TownScene";
+import { type Actor, F, FONT, hash, type Pt, S, T, TownScene, WIDTH } from "./TownScene";
 
 const lower = (a: string) => a.toLowerCase();
 const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;
@@ -22,13 +22,10 @@ const BUYER_FRAMES = [85, 88, 98, 99, 100, 86, 87]; // one per buyer wallet, in 
 const GUIDE = { frame: 109, home: { x: 11.2 * T, y: 10.6 * T } };
 const ROAD = [13, 37] as const; // the square's top and bottom edge tiles: a two-tile dirt road with grass borders
 const GRASS = [0, 0, 0, 0, 1, 2]; // plain, tufts, flowers
-const TREES = [3, 4, 16, 27, 28];
-/** A stable pseudo-random number in [0, 1) per tile, so the scenery is the same tile for tile after a resize. */
-const hash = (x: number, y: number, salt: number) => {
-  let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(salt, 2246822519)) | 0;
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-};
+const TALL_TREES = [[4, 16], [3, 15]]; // [top, bottom]: always both halves
+const SMALL_TREES = [27, 28];
+/** The canvas is in device pixels (PhaserTown), so the layout is too. */
+const layout = (w: number, h: number) => townLayout(w, h, window.devicePixelRatio || 1);
 
 // Buildings: [column, row, frame] tiles of Kenney Tiny Town, the door [column, row, shut, open], the emblem's row.
 const BUILDINGS: { place: Place; top: number; tiles: [number, number, number][]; door: [number, number, number, number] }[] = [
@@ -133,9 +130,9 @@ export class PlacesScene extends TownScene {
   private scenery: Phaser.GameObjects.Layer | null = null;
   private sceneryTimer: Phaser.Time.TimerEvent | null = null;
 
-  /** Camera: zoom k/S (k screen px per art pixel), origin top-left, so world (0, 0) lands on the map's corner. */
+  /** Camera: zoom k/S (k device px per art pixel), origin top-left, so world (0, 0) lands on the map's corner. */
   private fit() {
-    const { k, ox, oy } = townLayout(this.scale.width, this.scale.height);
+    const { k, ox, oy } = layout(this.scale.width, this.scale.height);
     const z = k / S;
     this.cameras.main.setOrigin(0, 0).setZoom(z).setScroll(-ox / z, -oy / z);
   }
@@ -175,8 +172,8 @@ export class PlacesScene extends TownScene {
     const layer = this.add.layer().setDepth(-1);
     this.scenery = layer;
     // The visible tiles, from the layout (camera.worldView only updates at the next render).
-    const { k, ox, oy } = townLayout(this.scale.width, this.scale.height);
-    const px = 16 * k; // screen px per tile
+    const { k, ox, oy } = layout(this.scale.width, this.scale.height);
+    const px = 16 * k; // device px per tile
     const x0 = Math.floor(-ox / px) - 1;
     const y0 = Math.floor(-oy / px) - 1;
     const x1 = Math.ceil((this.scale.width - ox) / px);
@@ -184,7 +181,10 @@ export class PlacesScene extends TownScene {
     const inMap = (x: number, y: number) => x >= 0 && x < 20 && y >= 0 && y < 13;
     const isRoad = (y: number) => y === 6 || y === 7;
     const taken = new Set<string>();
-    const free = (x: number, y: number) => !inMap(x, y) && !isRoad(y) && !taken.has(`${x},${y}`) && x <= x1 && y <= y1;
+    // Decorations keep a one-tile clearing around the map and the road, and stay inside the drawn grass.
+    const free = (x: number, y: number) =>
+      !(x >= -1 && x <= 20 && y >= -1 && y <= 13) && !(y >= 5 && y <= 8) && !taken.has(`${x},${y}`) && x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    const use = (x: number, y: number) => taken.add(`${x},${y}`);
     const put = (frame: number, x: number, y: number) => {
       layer.add(this.add.sprite(x * T + T / 2, y * T + T / 2, "town", frame).setScale(S));
     };
@@ -201,14 +201,21 @@ export class PlacesScene extends TownScene {
       for (let x = x0; x <= x1; x++) {
         if (!free(x, y)) continue;
         const h = hash(x, y, 2);
-        if (h < 0.035 && free(x + 1, y) && free(x, y + 1) && free(x + 1, y + 1)) {
+        const pick = hash(x, y, 3);
+        if (h < 0.03 && free(x + 1, y) && free(x, y + 1) && free(x + 1, y + 1)) {
           layer.add(this.add.image((x + 1) * T, (y + 1) * T, "pond"));
-          [`${x},${y}`, `${x + 1},${y}`, `${x},${y + 1}`, `${x + 1},${y + 1}`].forEach((k) => taken.add(k));
-        } else if (h < 0.075 && free(x + 1, y) && free(x + 2, y)) {
-          [80, 81, 82].forEach((f, i) => (put(f, x + i, y), taken.add(`${x + i},${y}`)));
-        } else if (h < 0.24) put(TREES[Math.floor(hash(x, y, 3) * TREES.length)]!, x, y);
-        else if (h < 0.3) put(5, x, y);
-        else if (h < 0.32) put(29, x, y);
+          for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) use(x + dx, y + dy);
+        } else if (h < 0.05 && free(x + 1, y) && free(x + 2, y)) {
+          [80, 81, 82].forEach((f, i) => (put(f, x + i, y), use(x + i, y)));
+        } else if (h < 0.15 && free(x, y - 1)) {
+          const [top, bottom] = TALL_TREES[pick < 0.6 ? 0 : 1]!;
+          put(top!, x, y - 1);
+          put(bottom!, x, y);
+          use(x, y - 1);
+          use(x, y);
+        } else if (h < 0.21) put(SMALL_TREES[pick < 0.6 ? 0 : 1]!, x, y);
+        else if (h < 0.26) put(5, x, y);
+        else if (h < 0.275) put(29, x, y);
       }
   }
 
@@ -241,7 +248,7 @@ export class PlacesScene extends TownScene {
     tap(door);
     const key = `emblem-${b.place}`;
     if (!this.textures.exists(key)) {
-      const u = 4; // game px per art pixel of the emblem
+      const u = S; // one art pixel, as in the tiles, so the emblem sits on the same pixel grid
       const g = this.add.graphics();
       g.fillStyle(0xf1f3f5).fillRect(u, 0, 12 * u, 14 * u).fillRect(0, u, 14 * u, 12 * u);
       g.fillStyle(0x2b3a4a).fillRect(u, u, 12 * u, 12 * u);
@@ -249,7 +256,8 @@ export class PlacesScene extends TownScene {
       g.generateTexture(key, 14 * u, 14 * u);
       g.destroy();
     }
-    tap(this.add.sprite(PLACES[b.place].x * T, (b.top - 0.62) * T, key).setDepth(7));
+    // Centred on whole art pixels, its bottom two art pixels above the roof; static (no tween ever targets it).
+    tap(this.add.sprite(PLACES[b.place].x * T, b.top * T - T / 2 - S, key).setDepth(7));
     this.buildings.set(b.place, { door, shut, open, at: { x: dc * T + T / 2, y: 11.75 * T } });
   }
 

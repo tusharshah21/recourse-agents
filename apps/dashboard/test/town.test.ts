@@ -1,7 +1,7 @@
 import { defaultParams, type Classified, type ExplainedFeedback, type JobView } from "@recourse/scorer";
 import type { Address, Hex } from "viem";
 import { describe, expect, it } from "vitest";
-import { cardEnsName, replayPlan, townEvents, townLayout, townRefusals, townStart, type TownAgent, type TownEvent } from "../lib/town";
+import { cardEnsName, devicePx, replayPlan, townEvents, townLayout, townRefusals, townStart, type TownAgent, type TownEvent } from "../lib/town";
 
 const A = (n: number): Address => `0x${n.toString(16).padStart(40, "0")}`;
 const H = (n: number): Hex => `0x${n.toString(16).padStart(64, "0")}`;
@@ -145,5 +145,16 @@ describe("townLayout (full-screen town)", () => {
       expect(l.oy + 208 * k).toBeLessThanOrEqual(vh);
       expect(Math.abs(vw - 320 * k - 2 * l.ox)).toBeLessThanOrEqual(1);
     }
+  });
+
+  it("works in device pixels, so a 125% or 150% screen still gets whole device pixels per art pixel", () => {
+    // A 1920 x 1080 laptop at 125%: the CSS viewport is 1536 x 864, the canvas 1920 x 1080 device pixels.
+    expect(devicePx(1536, 1.25)).toBe(1920);
+    expect(townLayout(1920, 1080, 1.25)).toEqual({ k: 4, ox: 320, oy: 55 + 96 });
+    // 1366 x 768 at 150%: a 2049 x 1152 canvas, a 66-pixel top bar; zoom 5 (1600 x 1040) fits under it.
+    const l = townLayout(devicePx(1366, 1.5), devicePx(768, 1.5), 1.5);
+    expect(l.k).toBe(5);
+    expect(l.oy).toBeGreaterThanOrEqual(66);
+    expect(l.oy + 208 * l.k).toBeLessThanOrEqual(1152);
   });
 });

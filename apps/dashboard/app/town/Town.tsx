@@ -6,7 +6,7 @@
 // replayPlan); `?live`, only new events; `?replay=N`, the last N events (the old /town?replay=N links).
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { OPERATOR_BUYER_LABEL, PLACES, PLACES_ON, REFUSED_BUYER_LABEL, townLayout, townStart, type Place, type ReplaySegment, type Standing, type TownAgent, type TownData, type TownEvent } from "../../lib/town";
+import { OPERATOR_BUYER_LABEL, PLACES, PLACES_ON, REFUSED_BUYER_LABEL, devicePx, townLayout, townStart, type Place, type ReplaySegment, type Standing, type TownAgent, type TownData, type TownEvent } from "../../lib/town";
 import { Ensip25Tag } from "../ensip25";
 import { EventBus, type Selection } from "./EventBus";
 
@@ -108,10 +108,12 @@ export function Town({ place = null }: { place?: Place | null }) {
     const fit = () => {
       if (PLACES_ON) {
         // Full screen: the same layout the scene's camera uses, so the overlays sit exactly over the map.
-        const l = townLayout(window.innerWidth, window.innerHeight);
-        setK(l.k);
-        setPos({ ox: l.ox, oy: l.oy });
-        setMargin(l.ox - 24);
+        // In device pixels like the scene's camera, then back to CSS pixels (k may be fractional in CSS, e.g. 3.2 at 125%).
+        const d = window.devicePixelRatio || 1;
+        const l = townLayout(devicePx(window.innerWidth, d), devicePx(window.innerHeight, d), d);
+        setK(l.k / d);
+        setPos({ ox: l.ox / d, oy: l.oy / d });
+        setMargin(l.ox / d - 24);
         return;
       }
       const next = Math.max(2, Math.min(6, Math.floor(Math.min((window.innerWidth - 32) / ART.w, (window.innerHeight - RESERVED) / ART.h))));
