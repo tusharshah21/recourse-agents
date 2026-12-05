@@ -80,7 +80,7 @@ Not pursued (D-025): we did not deploy to Bitcoin Signet, so we are not entering
 
 ## Hackathon disclosure
 
-Research and planning documents (`docs/pre-event/`) were prepared before kickoff. An earlier prototype repository (github.com/tusharshah21/recourse, archived) is not part of this submission. All code in this repository was written after kickoff on Dec 3, 2026, 17:00 UTC. A few design notes in the pre-event documents were written on the evening of Dec 3, after kickoff, while working on the archived prototype; they are prose, not code, and `docs/pre-event/README.md` lists exactly which parts and when. AI coding assistance was used during the build.
+Research and planning documents (`docs/pre-event/`) were prepared before kickoff. An earlier pre-kickoff prototype was discarded (its repository has been deleted) and is not part of this submission. All code in this repository was written after kickoff on Dec 3, 2026, 17:00 UTC. A few design notes in the pre-event documents (decisions D-030 to D-035 and some sections of SCORE.md and API.md) were written on the evening of Dec 3, after kickoff, while working on that prototype; they are prose, not code, and `docs/pre-event/README.md` lists exactly which parts and when. AI coding assistance was used during the build.
 
 ## Pre-submit checklist (Dec 6)
 

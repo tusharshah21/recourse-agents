@@ -2,7 +2,7 @@
 
 Planning and research written before kickoff (Dec 3, 17:00 UTC). No code from before kickoff is in this repository.
 
-These files were copied once, on Dec 4, 2026, from the archived prototype repository (github.com/tusharshah21/recourse, archived; not part of this submission). They are design documents only: no source, tests, scripts, contracts or configuration came across.
+These files were copied once, on Dec 4, 2026, from an earlier pre-kickoff prototype. That prototype was discarded (its repository has been deleted) and is not part of this submission. They are design documents only: no source, tests, scripts, contracts or configuration came across.
 
 ## Exactly what is here, and when it was written
 
