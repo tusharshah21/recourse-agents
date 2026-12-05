@@ -45,6 +45,8 @@ Nothing is lost: deliveries and purchase intents are in Upstash, and scores, rec
 
 ## If the dashboard (Vercel) breaks
 
+- A building's panel is slow only on its first load (cold start): each panel is its page (`/sybil?page` and so on), which reads the chain on the server. Measured on Dec 5 against a local build: `/sybil?page` took 18 s cold after a quiet spell, then under 0.2 s; the Watchtower panel opened 8.4 s after the click cold, 1.3 to 1.5 s warm (the guide's run included). This is free hosting and caching, not a fault: load the page once and it is fast.
+
 - A 500 on one page can be Hashio or the mirror node timing out (three were seen on Dec 5, R10); the next load after 45 s normally works. If it persists, check the Vercel function logs.
 - A config warning on the agents page means an environment variable was lost; `docs/HOSTING.md` step 4 lists them. After changing one, redeploy.
 

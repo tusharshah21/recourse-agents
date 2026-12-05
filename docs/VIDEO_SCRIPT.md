@@ -37,6 +37,7 @@ The home page replays the latest real run by default, so a fresh run before reco
 - [ ] Your own voice, recorded live or as a separate voiceover track; no text-to-speech.
 - [ ] Bookmarks bar hidden (Ctrl+Shift+B), extensions hidden, a private window (logged out, like a judge). The intro card shows only on the first visit in a browser, so use a fresh private window for the 0:20 shot.
 - [ ] Notifications off: Windows Focus (Do not disturb), Discord, Slack and mail closed.
+- [ ] Pre-open every panel once before recording: in a normal window, click each of the five buildings on the home page and wait for its panel (a panel's first load can take several seconds on free hosting, under 1.5 s after that; `docs/OPERATIONS.md`).
 - [ ] Tabs open in this order, each loaded once beforehand so no cold load is on camera (except the 0:20 tab, which should show the loading screen): home page (fresh private window; the 2:05 and 2:18 shots are its Watchtower and Registry, so just before recording open https://dashboard-vvu9-three.vercel.app/sybil and /agents once in a normal window to warm the server), the HashScan release, the HashScan refund, the HCS ledger topic, the ENS app (shady, records tab), the ENS explorer roles page.
 - [ ] Microphone level checked; room quiet.
 - [ ] In the edit: cut every wait (page loads, walking between stalls); never change playback speed. Intro under 20 seconds.
