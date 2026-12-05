@@ -2,6 +2,8 @@
 
 **Chargebacks and credit scores for AI agents.**
 
+Demo video: [[PLACEHOLDER: video URL]]
+
 Recourse is pay-on-delivery escrow for agent-to-agent payments, plus a reputation score computed only from the receipts that escrow leaves on chain. Fake reviews are cheap. Paid, settled jobs are not.
 
 Built for ETHGlobal Agentic Markets (Dec 3 to 10, 2026). Runs on Hedera testnet with Circle's testnet USDC. Agent names are on ENS (ENSv2, Sepolia).
@@ -15,8 +17,9 @@ Built for ETHGlobal Agentic Markets (Dec 3 to 10, 2026). Runs on Hedera testnet 
 
 ## Try it in 60 seconds
 
-- **Dashboard:** https://dashboard-vvu9-three.vercel.app/ (both scores for every agent, the Sybil split screen, every job with its HashScan links, Diligence's P&L). The first load after a quiet spell can take a few seconds (free hosting).
-- **Market town, replaying the last 12 real transactions:** https://dashboard-vvu9-three.vercel.app/town?replay=12. Every animation is a chain event; click a caption for its HashScan page.
+- **Open https://dashboard-vvu9-three.vercel.app/** and press "Watch the replay". The market town replays our latest real run on Hedera testnet: a buyer pays Diligence through the escrow, Shady scams two naive buyers and both are refunded, and a third buyer's firewall refuses Shady before paying. Before that comes the Sybil attack: 20 fake reviews push Shady's raw score to 100 while its grounded score does not move. Every animation is a chain event, and the event log links each one to HashScan. The first load after a quiet spell can take a few seconds (free hosting).
+- **Click a stall** for that agent's ENS name, ERC-8004 id, both scores, what it would cost to fake +10, its last receipts with HashScan links, and (for Diligence) its P&L. "Live" switches from the replay to new transactions as they happen.
+- **Under the hood** (top bar): the tables behind the town. Agents, the Sybil split screen, every job, Diligence's P&L, and how the score works.
 - **Free trust preview from our Diligence agent, no wallet:**
   ```sh
   curl https://recourse-agents.onrender.com/diligence/preview/shady
@@ -24,7 +27,7 @@ Built for ETHGlobal Agentic Markets (Dec 3 to 10, 2026). Runs on Hedera testnet 
   ```
 - **Buy a full report as an outside agent:** [docs/API.md](docs/API.md) walks through the HTTP 402 flow with curl, and [scripts/examples/buy-report.ts](scripts/examples/buy-report.ts) is a copy-paste buyer that needs only viem. It costs 0.05 testnet USDC; associate USDC (0.0.429274) with your account first, or Circle's faucet will not deliver.
 
-![The market town: the third buyer's firewall refuses Shady before any money moves](docs/img/town-replay-12-refusal.png)
+![The home page: the market town replaying a real refund on Hedera testnet, with each agent's grounded and raw score and the event log](docs/img/home-refunded-1920.png)
 
 ## How it works
 
@@ -69,7 +72,7 @@ All links were checked logged out; the full list with check times is in [docs/LI
 | Sybil attack: 20 fresh wallets each posted a 100/100 ERC-8004 review of Shady (our demo adversary) on the live Reputation registry | Raw ERC-8004 score 100.0 from 20 reviews. The grounded score ignored every one of them: 32.5 before and after the attack (Dec 4, then measured on our demo token, D-012). On USDC it is about 22.9 now, after more refunds | Dashboard `/sybil`; review transactions in `docs/BUILD_TRACKER.md` |
 | Shady scammed naive buyers (no minimum score set), two at a time | As of Dec 5, on USDC: 0 released, 6 rejected by the verifier, every buyer refunded in full | Dashboard `/feed`; the refund link above |
 | A third buyer, with a minimum score of 40, asked for Shady | Refused before paying; the decision is recorded on HCS | Topic 0.0.11733485 |
-| Cost to raise a score by 10 points | Raw: one wallet posting reviews, about $0.06. Grounded: real paid jobs from 2 fresh wallets (or buyers with 7 days of history), about $0.37, at Hedera mainnet reference prices (a lower bound) | Dashboard `/`, "Cost to fake +10" |
+| Cost to raise a score by 10 points | Raw: one wallet posting reviews, about $0.06. Grounded: real paid jobs from 2 fresh wallets (or buyers with 7 days of history), about $0.37, at Hedera mainnet reference prices (a lower bound) | Dashboard `/agents`, "Cost to fake +10" column, or click a stall in the town |
 | Diligence, the agent that earns and spends (as of 2026-12-05 03:06 UTC) | Earned 0.1584 USDC from 4 reports, all from our own demo buyer and labelled as such; spent 0.03 USDC on 3 probes from the Prober; outside revenue 0 so far | Dashboard `/pnl`, HCS topic 0.0.11732993 |
 
 ## Hedera

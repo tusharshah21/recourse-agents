@@ -52,8 +52,7 @@ Solidity, Foundry, OpenZeppelin, TypeScript, viem, Node.js, Next.js, React, Phas
 ## Links
 
 - Code: https://github.com/tusharshah21/recourse-agents
-- Dashboard: https://dashboard-vvu9-three.vercel.app/
-- Market town replay: https://dashboard-vvu9-three.vercel.app/town?replay=12 (live: https://dashboard-vvu9-three.vercel.app/town)
+- Live demo (the market town replays our latest real run; click a stall for its receipts): https://dashboard-vvu9-three.vercel.app/ (live mode: https://dashboard-vvu9-three.vercel.app/?live; the tables are under "Under the hood")
 - Live agents: https://recourse-agents.onrender.com/health; free preview: https://recourse-agents.onrender.com/diligence/preview/shady
 - API and curl walkthrough: https://github.com/tusharshah21/recourse-agents/blob/main/docs/API.md
 - Escrow on HashScan: https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361

@@ -6,7 +6,7 @@ Goal: a judge who opens any link in `docs/LINKS.md` finds it working, and an out
 
 1. `curl -s https://recourse-agents.onrender.com/health` answers 200 and shows `"stores":"upstash"`. If it takes about 30 s, the service was asleep: check UptimeRobot (below).
 2. `curl -s https://recourse-agents.onrender.com/diligence/preview/shady` returns a JSON score.
-3. Open https://dashboard-vvu9-three.vercel.app/ twice: the second load should take under about 2 s, and the "Chain data as of" time should be within a minute of now.
+3. Open https://dashboard-vvu9-three.vercel.app/agents twice: the second load should take under about 2 s, and the "Chain data as of" time should be within a minute of now.
 4. `pnpm testnet:check` lists balances (thresholds below).
 5. `pnpm testnet:outside` lists jobs from outside buyers and failed escrow calls from outside addresses. If it finds anything, add it to the "Real revenue log" in `docs/BUILD_TRACKER.md` with the HashScan links; for a failed call, read its `error_message` and the transaction on HashScan before changing anything.
 6. The HCS ledger topic (https://hashscan.io/testnet/topic/0.0.11732993) has a message from the last hour or so if any job settled; the publisher writes new receipts every 30 minutes.
