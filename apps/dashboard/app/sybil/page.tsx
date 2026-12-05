@@ -24,7 +24,7 @@ export default async function SybilPage() {
       <div className="split">
         <section className="panel">
           <h2>Raw ERC-8004 score</h2>
-          <div className="big bad">{score.raw.score === null ? "none" : score.raw.score.toFixed(1)}</div>
+          <div className="hero bad">{score.raw.score === null ? "none" : score.raw.score.toFixed(1)}</div>
           <p className="small muted">
             {score.raw.feedbackCount} reviews, {counted} of them grounded. Cost to push it +10: {score.costToFake.rawUsd === null ? "n/a (already near 100)" : `$${score.costToFake.rawUsd.toFixed(4)}`}
           </p>
@@ -51,7 +51,7 @@ export default async function SybilPage() {
         </section>
         <section className="panel">
           <h2>Recourse grounded score</h2>
-          <div className="big good">{score.grounded.score.toFixed(1)}</div>
+          <div className="hero accent">{score.grounded.score.toFixed(1)}</div>
           <p className="small muted">
             {score.grounded.label}, confidence {(score.grounded.confidence * 100).toFixed(0)}%. Built from {receipts.length} escrow receipts. Cost to push it +10:{" "}
             {score.costToFake.groundedUsd === null ? "n/a" : `$${score.costToFake.groundedUsd.toFixed(2)}`} ({score.costToFake.requirement})
