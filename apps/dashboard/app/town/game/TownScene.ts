@@ -5,13 +5,13 @@ import * as Phaser from "phaser";
 import { OPERATOR_BUYER_LABEL, REFUSED_BUYER_LABEL, type TownAgent, type TownEvent } from "../../../lib/town";
 import { EventBus, type Selection, type TownCast } from "../EventBus";
 
-const S = 3;
-const T = 16 * S;
+export const S = 3;
+export const T = 16 * S;
 export const WIDTH = 20 * T;
 export const HEIGHT = 13 * T;
 
 // Frames in the two 12 x 11 sheets.
-const F = {
+export const F = {
   grass: [0, 0, 0, 1, 0, 0, 2],
   plaza: [
     [12, 13, 14],
@@ -34,26 +34,26 @@ const F = {
 const STALL_LEFT = [2, 6, 11, 15]; // tile columns of the four stalls (3 tiles wide)
 const BUYER_SLOTS = [3, 7, 13, 17, 10, 5, 15]; // tile columns on the bottom row
 const CHEST = { x: 10 * T, y: 8 * T };
-const FONT = { fontFamily: "ui-monospace, monospace", fontSize: "13px", color: "#ffffff", stroke: "#1b1b1b", strokeThickness: 4 };
+export const FONT = { fontFamily: "ui-monospace, monospace", fontSize: "13px", color: "#ffffff", stroke: "#1b1b1b", strokeThickness: 4 };
 
-type Pt = { x: number; y: number };
+export type Pt = { x: number; y: number };
 const lower = (a: string) => a.toLowerCase();
 const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;
-interface Actor {
+export interface Actor {
   sprite: Phaser.GameObjects.Sprite;
   home: Pt;
 }
 
 export class TownScene extends Phaser.Scene {
   // Names and scores are HTML overlays drawn by React over the canvas (Town.tsx), so they stay crisp at any scale.
-  private sellers = new Map<string, { agent: TownAgent; stall: Pt; actor: Actor }>();
-  private ours = new Set<string>();
-  private buyers = new Map<string, Actor>();
-  private chest!: Phaser.GameObjects.Sprite;
-  private spark!: Phaser.GameObjects.Particles.ParticleEmitter;
-  private puff!: Phaser.GameObjects.Particles.ParticleEmitter;
-  private links = { escrow: "", account: "" };
-  private operator: string | null = null;
+  protected sellers = new Map<string, { agent: TownAgent; stall: Pt; actor: Actor }>();
+  protected ours = new Set<string>();
+  protected buyers = new Map<string, Actor>();
+  protected chest!: Phaser.GameObjects.Sprite;
+  protected spark!: Phaser.GameObjects.Particles.ParticleEmitter;
+  protected puff!: Phaser.GameObjects.Particles.ParticleEmitter;
+  protected links = { escrow: "", account: "" };
+  protected operator: string | null = null;
 
   constructor() {
     super("town");
@@ -86,15 +86,15 @@ export class TownScene extends Phaser.Scene {
 
   // ---- the map ----
 
-  private tile(sheet: string, frame: number, x: number, y: number, depth = 1) {
+  protected tile(sheet: string, frame: number, x: number, y: number, depth = 1) {
     return this.add.sprite(x, y, sheet, frame).setScale(S).setDepth(depth);
   }
 
-  private label(x: number, y: number, text: string, size = 13) {
+  protected label(x: number, y: number, text: string, size = 13) {
     return this.add.text(x, y, text, { ...FONT, fontSize: `${size}px` }).setOrigin(0.5).setDepth(6);
   }
 
-  private drawGround() {
+  protected drawGround() {
     for (let y = 0; y < 13; y++) for (let x = 0; x < 20; x++) this.tile("town", F.grass[(x * 7 + y * 13) % F.grass.length]!, x * T + T / 2, y * T + T / 2, 0);
     // The town square, a 9-slice of dirt (columns 7..12, rows 6..9).
     for (let y = 6; y <= 9; y++)
@@ -103,24 +103,25 @@ export class TownScene extends Phaser.Scene {
         const col = x === 7 ? 0 : x === 12 ? 2 : 1;
         this.tile("town", F.plaza[row]![col]!, x * T + T / 2, y * T + T / 2, 0);
       }
-    const trees: Pt[] = [
-      { x: 0, y: 1 },
-      { x: 0, y: 4 },
-      { x: 0, y: 7 },
-      { x: 0, y: 10 },
-      { x: 19, y: 1 },
-      { x: 19, y: 4 },
-      { x: 19, y: 7 },
-      { x: 19, y: 10 },
-      { x: 5, y: 7 },
-      { x: 14, y: 7 },
-      { x: 1, y: 12 },
-      { x: 18, y: 12 },
-    ];
-    trees.forEach((p, i) => this.tile("town", F.trees[i % F.trees.length]!, p.x * T + T / 2, p.y * T + T / 2, 2));
+    this.trees.forEach((p, i) => this.tile("town", F.trees[i % F.trees.length]!, p.x * T + T / 2, p.y * T + T / 2, 2));
   }
 
-  private setCast(c: TownCast) {
+  protected trees: Pt[] = [
+    { x: 0, y: 1 },
+    { x: 0, y: 4 },
+    { x: 0, y: 7 },
+    { x: 0, y: 10 },
+    { x: 19, y: 1 },
+    { x: 19, y: 4 },
+    { x: 19, y: 7 },
+    { x: 19, y: 10 },
+    { x: 5, y: 7 },
+    { x: 14, y: 7 },
+    { x: 1, y: 12 },
+    { x: 18, y: 12 },
+  ];
+
+  protected setCast(c: TownCast) {
     // Recast (a replay restarting) keeps the map and resets visitors.
     this.links = c.links;
     this.operator = c.operator && lower(c.operator);
@@ -140,15 +141,19 @@ export class TownScene extends Phaser.Scene {
       [sprite, ...parts].forEach((o) => this.clickable(o, () => ({ kind: "agent", address: a.address })));
       this.sellers.set(lower(a.address), { agent: a, stall, actor: { sprite, home: { x: stall.x, y: 3.55 * T } } });
     });
+    this.castBuyers(c);
+  }
+
+  protected castBuyers(c: TownCast) {
     // Our own buyer agent gets the first slot; everyone else is placed when they first appear.
     for (const a of c.agents.filter((x) => x.role === "buyer")) this.buyerActor(a.address, F.role.buyer!, a.name);
   }
 
-  private clickable(o: Phaser.GameObjects.Sprite, what: () => Selection) {
+  protected clickable(o: Phaser.GameObjects.Sprite, what: () => Selection) {
     o.setInteractive({ useHandCursor: true }).on("pointerdown", () => EventBus.emit("select", what()));
   }
 
-  private buyerActor(address: string, frame: number, name?: string, title = name): Actor {
+  protected buyerActor(address: string, frame: number, name?: string, title = name): Actor {
     const key = lower(address);
     const seller = this.sellers.get(key);
     if (seller) return seller.actor; // Diligence buys from its own stall
@@ -166,7 +171,7 @@ export class TownScene extends Phaser.Scene {
     return actor;
   }
 
-  private visitor(address: string, name?: string, title?: string) {
+  protected visitor(address: string, name?: string, title?: string) {
     const frame = F.visitors[this.buyers.size % F.visitors.length]!;
     // Full labels are too wide for a buyer slot: the sprite gets a short name, its click title and the captions say it all.
     if (lower(address) === this.operator) [name, title] = ["naive demo buyer 2", OPERATOR_BUYER_LABEL];
@@ -175,12 +180,12 @@ export class TownScene extends Phaser.Scene {
 
   // ---- motion helpers ----
 
-  private wait(ms: number) {
+  protected wait(ms: number) {
     return new Promise<void>((r) => this.time.delayedCall(ms, r));
   }
 
   /** A parabolic hop from `from` to `to`, `height` px above the straight line at its middle. */
-  private arc(o: Phaser.GameObjects.Components.Transform, from: Pt, to: Pt, height: number, duration: number, ease = "Sine.easeInOut") {
+  protected arc(o: Phaser.GameObjects.Components.Transform, from: Pt, to: Pt, height: number, duration: number, ease = "Sine.easeInOut") {
     return new Promise<void>((done) =>
       this.tweens.addCounter({
         from: 0,
@@ -196,23 +201,23 @@ export class TownScene extends Phaser.Scene {
     );
   }
 
-  private squash(o: Phaser.GameObjects.Sprite | Phaser.GameObjects.Text, base = S) {
+  protected squash(o: Phaser.GameObjects.Sprite | Phaser.GameObjects.Text, base = S) {
     this.tweens.killTweensOf(o);
     o.setScale(base * 1.3, base * 0.7);
     this.tweens.add({ targets: o, scaleX: base, scaleY: base, duration: 260, ease: "Back.easeOut" });
   }
 
-  private wobble(o: Phaser.GameObjects.Sprite) {
+  protected wobble(o: Phaser.GameObjects.Sprite) {
     this.tweens.add({ targets: o, angle: { from: -9, to: 9 }, duration: 70, yoyo: true, repeat: 3, onComplete: () => o.setAngle(0) });
   }
 
-  private where(address: string): Actor {
+  protected where(address: string): Actor {
     return this.sellers.get(lower(address))?.actor ?? this.visitor(address);
   }
 
   // ---- one animation per chain event ----
 
-  private async play(e: TownEvent) {
+  protected async play(e: TownEvent) {
     const seller = this.sellers.get(lower(e.seller));
     if (!seller) return; // not one of the four stalls
     if (e.kind === "created") return this.created(e, seller);
@@ -224,7 +229,7 @@ export class TownScene extends Phaser.Scene {
   }
 
   /** JobCreated: a coin arcs from the buyer into the chest, which wobbles shut. */
-  private async created(e: TownEvent, _s: { stall: Pt }) {
+  protected async created(e: TownEvent, _s: { stall: Pt }) {
     const buyer = this.where(e.buyer);
     this.chest.setFrame(F.chestOpen);
     this.squash(this.chest);
@@ -239,7 +244,7 @@ export class TownScene extends Phaser.Scene {
   }
 
   /** Delivered: a parcel slides from the seller's stall to the buyer. */
-  private async delivered(e: TownEvent, s: { actor: Actor }) {
+  protected async delivered(e: TownEvent, s: { actor: Actor }) {
     const buyer = this.where(e.buyer);
     const parcel = this.tile("town", F.sack, s.actor.home.x, s.actor.home.y + 10, 20);
     await this.arc(parcel, { x: s.actor.home.x, y: s.actor.home.y + 10 }, { x: buyer.home.x, y: buyer.home.y - 10 }, 28, 1000, "Cubic.easeOut");
@@ -251,7 +256,7 @@ export class TownScene extends Phaser.Scene {
   }
 
   /** Released: the chest pops, coins arc to the seller with a sparkle, a receipt scroll rises. */
-  private async released(_e: TownEvent, s: { actor: Actor }) {
+  protected async released(_e: TownEvent, s: { actor: Actor }) {
     this.chest.setFrame(F.chestOpen);
     this.squash(this.chest);
     const to = { x: s.actor.home.x, y: s.actor.home.y - 6 };
@@ -274,7 +279,7 @@ export class TownScene extends Phaser.Scene {
   }
 
   /** Refunded: coins fly back to the buyer, a REFUNDED stamp slams on the stall (the score overlay drops after it). */
-  private async refunded(e: TownEvent, s: { stall: Pt }) {
+  protected async refunded(e: TownEvent, s: { stall: Pt }) {
     const buyer = this.where(e.buyer);
     this.chest.setFrame(F.chestOpen);
     this.squash(this.chest);
@@ -305,7 +310,7 @@ export class TownScene extends Phaser.Scene {
   }
 
   /** An ERC-8004 review with no receipt: a "+5" vouch bubble pops and fades as ignored; the badge stays flat. */
-  private async vouch(s: { actor: Actor }) {
+  protected async vouch(s: { actor: Actor }) {
     const x = s.actor.home.x + Phaser.Math.Between(-60, 60);
     const y = s.actor.home.y + 3.6 * T; // below the score card
     const ghost = this.tile("dungeon", F.ghost, x, y, 22).setAlpha(0);
@@ -324,7 +329,7 @@ export class TownScene extends Phaser.Scene {
   }
 
   /** A buyer's firewall refuses before paying: a shield with an X, and the buyer turns away. */
-  private async refusal(e: TownEvent, s: { actor: Actor }) {
+  protected async refusal(e: TownEvent, s: { actor: Actor }) {
     const buyer = this.sellers.get(lower(e.buyer))?.actor ?? this.visitor(e.buyer, "demo buyer 3", REFUSED_BUYER_LABEL);
     // The shield stands in front of the seller's stall; the buyer walks up to it, then turns back.
     const mid = { x: s.actor.home.x, y: s.actor.home.y + 3.2 * T }; // below the score card

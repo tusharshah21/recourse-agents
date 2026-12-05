@@ -2,12 +2,15 @@ import { getAddress } from "viem";
 import { ens, getWorld, scores, SCORER_KEYS } from "../../lib/data";
 import { Ensip25Tag } from "../ensip25";
 import { Addr, AsOf, ConfigMissing } from "../ui";
+import { type SearchParams, townFor } from "../town/place";
 
 export const dynamic = "force-dynamic";
 
 const usd = (v: number | null) => (v === null ? "n/a" : `$${v < 0.01 ? v.toFixed(4) : v.toFixed(2)}`);
 
-export default async function AgentsPage() {
+export default async function AgentsPage({ searchParams }: { searchParams: SearchParams }) {
+  const town = await townFor("agents", searchParams);
+  if (town) return town;
   const world = getWorld();
   if (!world) return <ConfigMissing />;
   const { rows, snap, at } = await scores();

@@ -13,10 +13,16 @@ export const metadata: Metadata = {
 // Every page reads the chain (or the world config) per request, so nothing is generated at build time.
 export const dynamic = "force-dynamic";
 
+// Inside the town's building panel (a frame of the page itself) the header goes, and Esc closes the panel.
+const EMBED = `if (top !== self) { document.documentElement.classList.add("embed"); addEventListener("keydown", (e) => e.key === "Escape" && parent.postMessage("recourse:close", location.origin)); }`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   const world = getWorld();
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: EMBED }} />
+      </head>
       <body>
         <header>
           <Link href="/" className="brand">

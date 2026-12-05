@@ -36,6 +36,22 @@ export const OPERATOR_BUYER_LABEL = "naive demo buyer 2 (operator wallet)";
 /** Only our demo writes refusals (D-024): its third buyer, a fresh wallet each run with the minimum score set. */
 export const REFUSED_BUYER_LABEL = "demo buyer 3 (minimum score set)";
 
+/**
+ * Feature flag: the town with one character per job and the pages as buildings. Off keeps the earlier home page and
+ * the standalone pages under "Under the hood". ponytail: build-time (NEXT_PUBLIC_ is inlined); redeploy to flip.
+ */
+export const PLACES_ON = (process.env.NEXT_PUBLIC_TOWN_PLACES ?? "off") === "on";
+
+/** The pages as buildings in the town, by route; x is the building's centre in tiles (the map is 20 wide). */
+export const PLACES = {
+  pnl: { building: "Bank", title: "Diligence P&L", x: 2.5 },
+  feed: { building: "Ledger office", title: "Live jobs", x: 6 },
+  how: { building: "Notice board", title: "How the score works", x: 8.5 },
+  agents: { building: "Registry", title: "Agents", x: 13.5 },
+  sybil: { building: "Watchtower", title: "Sybil attack", x: 17.5 },
+} as const;
+export type Place = keyof typeof PLACES;
+
 export interface TownAgent {
   name: string;
   role: string;

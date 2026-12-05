@@ -1,10 +1,13 @@
 import { diligencePnl, fmt, getWorld, isDemoToken } from "../../lib/data";
 import { OPERATOR_LABEL } from "../../lib/town";
 import { Addr, AsOf, ConfigMissing } from "../ui";
+import { type SearchParams, townFor } from "../town/place";
 
 export const dynamic = "force-dynamic";
 
-export default async function PnlPage() {
+export default async function PnlPage({ searchParams }: { searchParams: SearchParams }) {
+  const town = await townFor("pnl", searchParams);
+  if (town) return town;
   const world = getWorld();
   if (!world) return <ConfigMissing />;
   const demoToken = isDemoToken(world);

@@ -6,7 +6,7 @@
 // replayPlan); `?live`, only new events; `?replay=N`, the last N events (the old /town?replay=N links).
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { OPERATOR_BUYER_LABEL, REFUSED_BUYER_LABEL, townStart, type ReplaySegment, type Standing, type TownAgent, type TownData, type TownEvent } from "../../lib/town";
+import { OPERATOR_BUYER_LABEL, PLACES, PLACES_ON, REFUSED_BUYER_LABEL, townStart, type Place, type ReplaySegment, type Standing, type TownAgent, type TownData, type TownEvent } from "../../lib/town";
 import { Ensip25Tag } from "../ensip25";
 import { EventBus, type Selection } from "./EventBus";
 
@@ -16,6 +16,7 @@ const INTRO_KEY = "recourse.intro.seen";
 const ART = { w: 320, h: 208 }; // the map in 16 px art pixels (20 x 13 tiles)
 const RESERVED = 112; // px above and below the stage: top bar, mode bar, margins
 const STALL_X = [3.5, 7.5, 12.5, 16.5]; // stall centres in tiles, as in TownScene
+const OVERLAP_BLOCKS = 1; // with PLACES_ON, job events in the same or the next block (Shady's two scams) start together
 
 type Mode = { kind: "plan" } | { kind: "live" } | { kind: "last"; n: number };
 interface Line {
@@ -81,7 +82,10 @@ function modeFromUrl(): Mode {
   return { kind: "plan" };
 }
 
-export function Town() {
+/** `place`: a deep link (/sybil and the rest, with PLACES_ON) opens the town with that building's panel open. */
+export function Town({ place = null }: { place?: Place | null }) {
+  const [panel, setPanel] = useState<Place | null>(place);
+  const [focusKey, setFocusKey] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode | null>(null);
   const [data, setData] = useState<TownData | null>(null);
   const [standing, setStanding] = useState<Record<string, Standing>>({});
@@ -180,6 +184,7 @@ export function Town() {
         }
         const line = describe(e, data);
         setCaption(line);
+        setFocusKey(line.key);
         setLog((l) => [line, ...l].slice(0, 8));
         // A settlement's card starts at the score its caption quotes, so the two always agree.
         if (e.scoreBefore !== undefined) {
@@ -187,8 +192,12 @@ export function Town() {
           setStanding((all) => (all[key] ? { ...all, [key]: { ...all[key], score, label: label ?? all[key].label } } : all));
         }
         EventBus.emit("play", e);
-        await waitDone(e.key);
-        settle(e);
+        const finished = waitDone(e.key).then(() => settle(e));
+        // Jobs that overlapped on chain overlap in the town: the next job's event starts while this one still plays.
+        const next = queue[0];
+        if (PLACES_ON && next && e.kind !== "vouch" && next.kind !== "vouch" && next.block - e.block <= OVERLAP_BLOCKS && (next.jobId ?? next.key) !== (e.jobId ?? e.key))
+          await Promise.race([finished, sleep(900)]);
+        else await finished;
         await sleep(e.kind === "vouch" ? 150 : m.kind === "live" ? 300 : 700);
       }
       playing = false;
@@ -224,6 +233,10 @@ export function Town() {
         begin();
       }),
       EventBus.on("select", setSelected),
+      EventBus.on("open", (p) => {
+        setPanel(p);
+        window.history.replaceState(null, "", `/${p}${window.location.search}`);
+      }),
     ];
     void poll();
     const timer = setInterval(() => void poll(), POLL_MS);
@@ -241,13 +254,27 @@ export function Town() {
     startRef.current();
   };
 
+  // The scene runs the guide to the building and answers "open"; before it is ready, the panel opens straight away.
+  const visit = (p: Place) => (started ? EventBus.emit("visit", p) : setPanel(p));
+  const closePanel = () => {
+    setPanel(null);
+    EventBus.emit("closed", undefined);
+    window.history.replaceState(null, "", `/${window.location.search}`);
+  };
+  const pick = (key: string) => {
+    setFocusKey(key);
+    const e = data?.events.find((x) => x.key === key);
+    if (e) EventBus.emit("highlight", e);
+  };
+
   const sellers = data ? data.agents.filter((a) => a.role !== "buyer").slice(0, STALL_X.length) : [];
   const stage = { width: ART.w * k, height: ART.h * k, "--k": k } as CSSProperties;
   const pct = Math.round((0.1 + 0.45 * progress + (data ? 0.45 : 0)) * 100);
 
   return (
-    <div className="home">
+    <div className={PLACES_ON ? "home places" : "home"}>
       <div className="mode-bar" style={{ width: ART.w * k }}>
+        {PLACES_ON && <PlacesMenu visit={visit} />}
         {mode?.kind === "live" ? (
           <span>
             <span className="pill live">LIVE</span> Real transactions on Hedera testnet as they happen
@@ -306,6 +333,14 @@ export function Town() {
               </button>
             );
           })}
+        {PLACES_ON &&
+          started &&
+          (Object.keys(PLACES) as Place[]).map((p) => (
+            <button key={p} type="button" className="place-label" style={{ left: `${(PLACES[p].x / 20) * 100}%` }} onClick={() => visit(p)}>
+              {PLACES[p].building}
+              <small>{PLACES[p].title}</small>
+            </button>
+          ))}
         {!started && (
           <div className="town-loading" role="status">
             <h1>Recourse</h1>
@@ -329,6 +364,12 @@ export function Town() {
               <li>A shield: a buyer with a minimum score refuses before any money moves.</li>
             </ul>
             <p className="small">Click any stall for its ENS name, receipts and what it would cost to fake its score.</p>
+            {PLACES_ON && (
+              <p className="small">
+                The buildings open the details: the Registry (agents and ENS names), the Watchtower (the Sybil attack), the Ledger office (every job), the Bank (Diligence&apos;s
+                P&amp;L) and the Notice board (how the score works).
+              </p>
+            )}
             <button type="button" onClick={dismissIntro} autoFocus>
               {mode?.kind === "live" ? "Start watching" : "Watch the replay"}
             </button>
@@ -344,8 +385,14 @@ export function Town() {
         ) : (
           <ol>
             {log.map((l, i) => (
-              <li key={`${l.key}-${i}`} className={l.tone}>
-                {l.text}{" "}
+              <li key={`${l.key}-${i}`} className={PLACES_ON && l.key === focusKey ? `${l.tone} current` : l.tone}>
+                {PLACES_ON ? (
+                  <button type="button" className="log-pick" onClick={() => pick(l.key)} title="Show who this is about">
+                    {l.text}
+                  </button>
+                ) : (
+                  l.text
+                )}{" "}
                 {l.href && (
                   <a href={l.href} target="_blank" rel="noreferrer">
                     HashScan
@@ -358,6 +405,65 @@ export function Town() {
       </details>
 
       {selected && data && <SidePanel sel={selected} data={data} onClose={() => setSelected(null)} />}
+      {panel && <PlacePanel place={panel} onClose={closePanel} />}
+    </div>
+  );
+}
+
+/** The corner menu: the five buildings, for keyboard users and fast access. */
+function PlacesMenu({ visit }: { visit: (p: Place) => void }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  return (
+    <details className="menu places-menu" ref={ref}>
+      <summary>Places</summary>
+      <nav>
+        {(Object.keys(PLACES) as Place[]).map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => {
+              if (ref.current) ref.current.open = false;
+              visit(p);
+            }}
+          >
+            {PLACES[p].building}: {PLACES[p].title}
+          </button>
+        ))}
+      </nav>
+    </details>
+  );
+}
+
+/** A building's page as an in-game panel: the standalone page (`?page`) in a frame, so it is the same live content. */
+function PlacePanel({ place, onClose }: { place: Place; onClose: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // Esc inside the frame: the page posts "recourse:close" (layout.tsx).
+    const msg = (e: MessageEvent) => e.origin === window.location.origin && e.data === "recourse:close" && onClose();
+    window.addEventListener("keydown", key);
+    window.addEventListener("message", msg);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("message", msg);
+    };
+  }, [onClose]);
+  const p = PLACES[place];
+  return (
+    <div className="panel-backdrop" onClick={onClose}>
+      <section className="place-panel" role="dialog" aria-modal="true" aria-labelledby="place-title" onClick={(e) => e.stopPropagation()}>
+        <div className="place-head">
+          <h2 id="place-title">
+            {p.building}: {p.title}
+          </h2>
+          <a href={`/${place}?page`} target="_blank" rel="noreferrer">
+            Open as a page
+          </a>
+          <button type="button" className="close" onClick={onClose} aria-label="Close" autoFocus>
+            ×
+          </button>
+        </div>
+        <iframe src={`/${place}?page`} title={p.title} />
+      </section>
     </div>
   );
 }

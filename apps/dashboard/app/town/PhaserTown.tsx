@@ -4,6 +4,8 @@
 // to a whole multiple of the 16 px art (crisp pixels); only this file imports Phaser, so only the home page loads it.
 import * as Phaser from "phaser";
 import { useEffect, useRef } from "react";
+import { PLACES_ON } from "../../lib/town";
+import { PlacesScene } from "./game/PlacesScene";
 import { HEIGHT, TownScene, WIDTH } from "./game/TownScene";
 
 let current: Phaser.Game | null = null;
@@ -21,7 +23,7 @@ export default function PhaserTown() {
       pixelArt: true,
       backgroundColor: "#4f8a3a",
       scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER },
-      scene: [TownScene],
+      scene: [PLACES_ON ? PlacesScene : TownScene],
     });
     current = game;
     Object.assign(window, { game }); // for the headless smoke check

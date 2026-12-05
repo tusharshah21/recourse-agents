@@ -1,9 +1,12 @@
 import { getWorld, short, sybilView } from "../../lib/data";
 import { Addr, AsOf, ConfigMissing, outcomeText } from "../ui";
+import { type SearchParams, townFor } from "../town/place";
 
 export const dynamic = "force-dynamic";
 
-export default async function SybilPage() {
+export default async function SybilPage({ searchParams }: { searchParams: SearchParams }) {
+  const town = await townFor("sybil", searchParams);
+  if (town) return town;
   const world = getWorld();
   if (!world) return <ConfigMissing />;
   const shady = world.agents.find((a) => a.role === "shady");

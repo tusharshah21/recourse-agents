@@ -1,7 +1,7 @@
 // The only link between React and the Phaser scene (brief 3.9): React feeds real chain events in, the scene reports
 // its loading progress, when it is ready, when an animation finished and what was clicked. No Phaser import, so it is
 // safe during SSR.
-import type { TownAgent, TownEvent } from "../../lib/town";
+import type { Place, TownAgent, TownEvent } from "../../lib/town";
 
 export interface TownCast {
   agents: TownAgent[];
@@ -13,7 +13,9 @@ export interface TownCast {
 /** What was clicked: one of our agents (by address), the escrow chest, or a visitor (buyer wallet). */
 export type Selection = { kind: "agent"; address: string } | { kind: "escrow" } | { kind: "visitor"; address: string; title: string };
 
-type Events = { progress: number; ready: undefined; cast: TownCast; play: TownEvent; done: string; select: Selection };
+// With the buildings (PLACES_ON): React asks the scene to `visit` a building, the scene says when its door is `open`,
+// React says when the panel `closed`, and `highlight` marks the character an event-log row is about.
+type Events = { progress: number; ready: undefined; cast: TownCast; play: TownEvent; done: string; select: Selection; visit: Place; open: Place; closed: undefined; highlight: TownEvent };
 
 const target = new EventTarget();
 export const EventBus = {

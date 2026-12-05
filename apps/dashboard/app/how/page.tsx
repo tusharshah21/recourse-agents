@@ -1,4 +1,8 @@
-export default function HowPage() {
+import { type SearchParams, townFor } from "../town/place";
+
+export default async function HowPage({ searchParams }: { searchParams: SearchParams }) {
+  const town = await townFor("how", searchParams);
+  if (town) return town;
   return (
     <>
       <h1>How the score works</h1>

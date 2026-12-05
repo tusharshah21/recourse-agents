@@ -1,10 +1,13 @@
 import { getAddress } from "viem";
 import { feed, fmt, getWorld, short } from "../../lib/data";
 import { Addr, AsOf, ConfigMissing, outcomeText, Tx } from "../ui";
+import { type SearchParams, townFor } from "../town/place";
 
 export const dynamic = "force-dynamic";
 
-export default async function FeedPage() {
+export default async function FeedPage({ searchParams }: { searchParams: SearchParams }) {
+  const town = await townFor("feed", searchParams);
+  if (town) return town;
   const world = getWorld();
   if (!world) return <ConfigMissing />;
   const { jobs, at } = await feed();
