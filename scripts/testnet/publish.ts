@@ -17,7 +17,7 @@ import { assertHedera, EXECUTE, ROOT, testnet, type Testnet } from "./common";
 
 const resolverAbi = parseAbi(["function setText(bytes name, string key, string value)", "function multicall(bytes[] calls) returns (bytes[])"]);
 /** DNS wire format, as ENSv2 setters take names (same as scripts/ens/app.ts). */
-const dns = (name: string): Hex => concat([...name.split(".").map((l) => concat([numberToHex(stringToBytes(l).length, { size: 1 }), toHex(l)])), "0x00"]);
+export const dns = (name: string): Hex => concat([...name.split(".").map((l) => concat([numberToHex(stringToBytes(l).length, { size: 1 }), toHex(l)])), "0x00"]);
 
 export function publisher(t: Testnet, world: WorldConfig, log: Pick<Logger, "info" | "warn">) {
   const { scorer, src } = worldScorer(world, t.reader, t.mirror, 0);
