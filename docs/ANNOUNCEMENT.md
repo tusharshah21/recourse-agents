@@ -2,15 +2,15 @@
 
 Ready-to-paste posts for other teams. Ready to post once the morning push is on GitHub (the posts link to `docs/API.md` there).
 
-Checklist before posting (status 2026-12-04 18:40 UTC):
+Checklist before posting (status 2026-12-05 03:06 UTC; all done):
 - [x] `https://recourse-agents.onrender.com/health` answers `{"ok":true}` from a logged-out browser (checked by the architect and by `testnet:demo --hosted`).
-- [x] `docs/API.md` has the real base URL. [ ] The morning push is on GitHub (API.md there no longer carries the USDC warning).
+- [x] `docs/API.md` has the real base URL. [x] The morning push is on GitHub (developer, Dec 5, 02:25 UTC).
 - [x] The free preview works: `curl https://recourse-agents.onrender.com/diligence/preview/prober`.
 - [x] The hosted service quotes Circle USDC: `GET https://recourse-agents.onrender.com/diligence/` shows `"token":"0x0000000000000000000000000000000000068cDa"` (checked 18:25 UTC).
 - [x] A paid report went through the hosted agents on Circle USDC, with both scams refunded (BUILD_TRACKER.md, "Hedera testnet proof on Circle USDC", 18:26 UTC run).
 - [x] The dashboard is live and shows that run: https://dashboard-vvu9-three.vercel.app/ (all five pages checked logged out, 18:35 UTC).
 - [x] The repository is public (https://github.com/tusharshah21/recourse-agents).
-- [ ] After the morning push and the Vercel redeploy: https://dashboard-vvu9-three.vercel.app/town shows the market town (post 1 links it; drop that line if it does not load).
+- [x] https://dashboard-vvu9-three.vercel.app/town shows the market town: checked logged out on Dec 5 at 03:06 UTC, and it played the 02:50 UTC hosted run live.
 
 Rules for whoever posts: never offer or send test tokens to anyone (teams get USDC from Circle's faucet themselves), never promise mainnet or real money, and always name Shady as a demo adversary.
 
