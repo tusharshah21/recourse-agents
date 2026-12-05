@@ -50,9 +50,29 @@ export interface TownAgent {
   reviews: number;
   ignoredReviews: number;
   erc8004Id: string | null;
+  /** ENSIP-25 checked both ways (null for our buyers, which have no ENS name). */
+  ensip25: Ensip25 | null;
   links: { account: string; ens: string | null };
   /** For the side panel; null for our buyers. */
   detail: AgentDetail | null;
+}
+
+/** registry: the ERC-8004 card's ENS service names this ENS name. ens: the name's agent-registration record for this registry entry is set. */
+export interface Ensip25 {
+  registry: boolean;
+  ens: boolean;
+}
+
+/** The ENS name an ERC-8004 card claims through its "ENS" service (EIP-8004 registration-v1), or null. Our cards are data: URIs. */
+export function cardEnsName(agentURI: string): string | null {
+  const m = /^data:application\/json;base64,(.+)$/.exec(agentURI);
+  if (!m) return null; // ponytail: only data: cards are read; fetch http(s) cards if ours ever move off chain
+  try {
+    const card = JSON.parse(atob(m[1]!)) as { services?: { name?: string; endpoint?: string }[] };
+    return card.services?.find((s) => s.name === "ENS")?.endpoint ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export interface AgentDetail {

@@ -7,6 +7,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { OPERATOR_BUYER_LABEL, REFUSED_BUYER_LABEL, townStart, type ReplaySegment, type Standing, type TownAgent, type TownData, type TownEvent } from "../../lib/town";
+import { Ensip25Tag } from "../ensip25";
 import { EventBus, type Selection } from "./EventBus";
 
 const PhaserTown = dynamic(() => import("./PhaserTown"), { ssr: false, loading: () => null });
@@ -427,6 +428,7 @@ function AgentPanel({ a, data }: { a: TownAgent; data: TownData }) {
           HashScan account
         </a>
         {" · "}ERC-8004 agentId {a.erc8004Id ?? "none"}
+        {a.ensip25 && <Ensip25Tag v={a.ensip25} />}
       </p>
       <div className="panel-scores">
         <div>

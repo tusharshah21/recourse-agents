@@ -1,7 +1,7 @@
 import { defaultParams, type Classified, type ExplainedFeedback, type JobView } from "@recourse/scorer";
 import type { Address, Hex } from "viem";
 import { describe, expect, it } from "vitest";
-import { replayPlan, townEvents, townRefusals, townStart, type TownAgent, type TownEvent } from "../lib/town";
+import { cardEnsName, replayPlan, townEvents, townRefusals, townStart, type TownAgent, type TownEvent } from "../lib/town";
 
 const A = (n: number): Address => `0x${n.toString(16).padStart(40, "0")}`;
 const H = (n: number): Hex => `0x${n.toString(16).padStart(64, "0")}`;
@@ -113,5 +113,17 @@ describe("replayPlan", () => {
   it("has no Sybil segment when no review came before the run, and nothing at all with no events", () => {
     expect(replayPlan([ev("r1", "created", 1), ev("r2", "released", 2)]).segments).toEqual([{ kind: "run", firstKey: "r1", block: 1 }]);
     expect(replayPlan([])).toEqual({ keys: [], segments: [] });
+  });
+});
+
+describe("cardEnsName (ENSIP-25, the registry half)", () => {
+  const uri = (card: unknown) => `data:application/json;base64,${Buffer.from(JSON.stringify(card)).toString("base64")}`;
+  it("reads the ENS service of an ERC-8004 card", () => {
+    expect(cardEnsName(uri({ name: "x", services: [{ name: "web", endpoint: "https://a" }, { name: "ENS", endpoint: "shady.recourse-agents.eth", version: "v1" }] }))).toBe("shady.recourse-agents.eth");
+  });
+  it("is null without an ENS service, a data URI or valid JSON (a bare name field does not count)", () => {
+    expect(cardEnsName(uri({ name: "shady.recourse-agents.eth", services: [] }))).toBeNull();
+    expect(cardEnsName("https://example.com/card.json")).toBeNull();
+    expect(cardEnsName("data:application/json;base64,bm90IGpzb24=")).toBeNull();
   });
 });

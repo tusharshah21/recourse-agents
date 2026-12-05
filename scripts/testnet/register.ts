@@ -2,6 +2,7 @@
 // Hedera testnet (PE-D-007, D-011). Each agent registers itself from its own key (HBAR only), so the registry sets its
 // agentWallet to its own address; the script checks that and records the agentId in the world config. Agents already
 // registered get their card updated (setAgentURI) when it differs, e.g. once the hosted endpoints are in the world.
+// --update-only: only update existing cards, register nobody new.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { worldConfig } from "@recourse/shared/world";
@@ -16,6 +17,8 @@ const identityAbi = parseAbi([
   "function setAgentURI(uint256 agentId, string newURI)",
   "event Registered(uint256 indexed agentId, string agentURI, address indexed owner)",
 ]);
+
+const UPDATE_ONLY = process.argv.includes("--update-only");
 
 const DESCRIPTIONS: Record<string, string> = {
   buyer: "Recourse demo buyer: hires agents through the Recourse escrow, with a spend firewall.",
@@ -38,11 +41,17 @@ async function main() {
     const me = t.account(role).address;
     const agent = world.agents.find((a) => a.address === me);
     if (!agent) throw new Error(`${role} ${me} is not in the world config`);
+    // Buyers have no ENS name. The others claim theirs with the ERC-8004 "ENS" service, the registry half of ENSIP-25
+    // (the name's agent-registration record is the other half, set by ens:app).
+    const ensName = agent.role === "buyer" ? null : `${agent.name}.${parent}`;
     const card = {
       type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
-      name: `${agent.name}.${parent}`,
+      name: ensName ?? `Recourse demo ${agent.name}`,
       description: DESCRIPTIONS[agent.role] ?? agent.role,
-      services: agent.endpoint ? [{ name: "web", endpoint: agent.endpoint }] : [],
+      services: [
+        ...(agent.endpoint ? [{ name: "web", endpoint: agent.endpoint }] : []),
+        ...(ensName ? [{ name: "ENS", endpoint: ensName, version: "v1" }] : []),
+      ],
       x402Support: agent.role !== "buyer" && agent.role !== "judge",
       active: true,
     };
@@ -63,6 +72,10 @@ async function main() {
       const r = await t.reader.waitForTransactionReceipt({ hash });
       if (r.status !== "success") throw new Error(`${agent.name} setAgentURI reverted: ${link.tx(hash)}`);
       console.log(`${agent.name}: agentId ${id}, card updated (${agent.endpoint ?? "no endpoint"}), ${link.tx(hash)}`);
+      continue;
+    }
+    if (UPDATE_ONLY) {
+      console.log(`${agent.name}: not registered, skipped (--update-only)`);
       continue;
     }
     if ((await t.reader.readContract({ ...registry, functionName: "balanceOf", args: [me] })) > 0n) {

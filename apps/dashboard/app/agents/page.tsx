@@ -1,5 +1,6 @@
 import { getAddress } from "viem";
 import { ens, getWorld, scores, SCORER_KEYS } from "../../lib/data";
+import { Ensip25Tag } from "../ensip25";
 import { Addr, AsOf, ConfigMissing } from "../ui";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +49,10 @@ export default async function AgentsPage() {
                       <span className="badge bad">DEMO ADVERSARY</span>
                     </>
                   )}
-                  <div className="muted small">ERC-8004 agentId {r.erc8004Id ?? "none"}</div>
+                  <div className="muted small">
+                    ERC-8004 agentId {r.erc8004Id ?? "none"}
+                    {e.ensip25 && <Ensip25Tag v={e.ensip25} />}
+                  </div>
                 </td>
                 <td>
                   <a href={`https://sepolia.app.ens.domains/${e.name}`} target="_blank" rel="noreferrer">

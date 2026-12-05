@@ -4,11 +4,11 @@
 import { join } from "node:path";
 import { hashscan, Mirror, worldScorer } from "@recourse/hedera";
 import { computeScores, explainFeedback, pnl, readJobs } from "@recourse/scorer";
-import { hederaChain, sepoliaChain } from "@recourse/shared";
+import { erc7930, hederaChain, sepoliaChain } from "@recourse/shared";
 import { loadWorld, type WorldConfig } from "@recourse/shared/world";
 import { createPublicClient, getAddress, http, keccak256, parseAbi, toHex, type Address } from "viem";
 import { swr } from "./swr";
-import { OPERATOR_BUYER_LABEL, replayPlan, townEvents, townRefusals, type TownAgent, type TownData } from "./town";
+import { cardEnsName, OPERATOR_BUYER_LABEL, replayPlan, type Ensip25, townEvents, townRefusals, type TownAgent, type TownData } from "./town";
 
 // An empty variable (as Vercel and shells can leave them) means "use the default", hence `||`, not `??`.
 const env = (key: string, fallback: string) => process.env[key] || fallback;
@@ -79,12 +79,29 @@ export interface EnsView {
   score: string | null;
   updated: string | null;
   scorerKeys: Record<string, boolean> | null;
+  ensip25: Ensip25 | null;
 }
 
-async function ensOf(agentName: string, wallet: Address): Promise<EnsView> {
+const identityAbi = parseAbi(["function tokenURI(uint256 agentId) view returns (string)"]);
+/**
+ * ENSIP-25 both ways for one registry entry: its ERC-8004 card (on Hedera) claims `name` through its ENS service, and
+ * `name` carries the agent-registration record for that entry (on Sepolia). Null without an ERC-8004 id.
+ */
+async function ensip25Of(id: number | null, name: string, ur: { name: string }): Promise<Ensip25 | null> {
+  if (id === null) return null;
+  const w = world();
+  const key = `agent-registration[${erc7930(w.chainId, w.identityRegistry).toLowerCase()}][${id}]`;
+  const [uri, record] = await Promise.all([
+    chain().reader.readContract({ address: w.identityRegistry, abi: identityAbi, functionName: "tokenURI", args: [BigInt(id)] }).catch(() => null),
+    sepolia.getEnsText({ ...ur, key }).catch(() => null),
+  ]);
+  return { registry: uri !== null && cardEnsName(uri) === name, ens: !!record };
+}
+
+async function ensOf(agentName: string, wallet: Address, erc8004Id: number | null): Promise<EnsView> {
   const name = `${agentName}.${ens.parent}`;
   const ur = { name, ...(ens.universalResolver ? { universalResolverAddress: ens.universalResolver } : {}) };
-  const [address, score, updated, scorerKeys] = await Promise.all([
+  const [address, score, updated, scorerKeys, ensip25] = await Promise.all([
     sepolia.getEnsAddress(ur).catch(() => null),
     sepolia.getEnsText({ ...ur, key: "recourse.score" }).catch(() => null),
     sepolia.getEnsText({ ...ur, key: "recourse.updated" }).catch(() => null),
@@ -98,13 +115,14 @@ async function ensOf(agentName: string, wallet: Address): Promise<EnsView> {
           }),
         ).then((entries): Record<string, boolean> => Object.fromEntries(entries))
       : null,
+    ensip25Of(erc8004Id, name, ur),
   ]);
-  return { name, address, matches: !!address && getAddress(address) === getAddress(wallet), score, updated, scorerKeys };
+  return { name, address, matches: !!address && getAddress(address) === getAddress(wallet), score, updated, scorerKeys, ensip25 };
 }
 
 const scored = () => world().agents.filter((a) => a.role !== "buyer");
 const snap = swr(() => chain().scorer.snapshot(), CACHE_SECONDS * 1000);
-const ensAll = swr(async () => Object.fromEntries(await Promise.all(scored().map(async (a) => [a.name, await ensOf(a.name, a.address)] as const))), CACHE_SECONDS * 1000);
+const ensAll = swr(async () => Object.fromEntries(await Promise.all(scored().map(async (a) => [a.name, await ensOf(a.name, a.address, a.erc8004Id)] as const))), CACHE_SECONDS * 1000);
 const blockTimes = new Map<bigint, number>();
 const allJobs = swr(() => readJobs(chain().src), CACHE_SECONDS * 1000);
 /** Firewall refusals on the decisions topic (D-024); none when the world names no topic. */
@@ -183,6 +201,7 @@ export async function townData() {
       reviews: sc.raw.feedbackCount,
       ignoredReviews: explained.filter((f) => !f.counts && getAddress(f.row.agent) === me).length,
       erc8004Id: a.erc8004Id === null ? null : String(a.erc8004Id),
+      ensip25: buyer ? null : (ensViews[a.name]?.ensip25 ?? null),
       links: { account: link.account(a.address), ens: name && `https://sepolia.app.ens.domains/${name}` },
       detail: buyer
         ? null

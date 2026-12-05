@@ -3,7 +3,7 @@
 // registered with it, and records-only subnames (one per agent) on that resolver. Dry run unless --execute: it reads
 // everything, simulates what can be simulated without USDC (resolver deploy, commit) and prints the records.
 import { join } from "node:path";
-import { loadEnv, need, sepoliaChain } from "@recourse/shared";
+import { erc7930, loadEnv, need, sepoliaChain } from "@recourse/shared";
 import { loadWorld } from "@recourse/shared/world";
 import {
   createPublicClient,
@@ -22,7 +22,6 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { EXECUTE, ROOT, setEnvLines } from "../testnet/common";
-import { erc7930 } from "./erc7930";
 
 const registrarAbi = parseAbi([
   "function isAvailable(string label) view returns (bool)",

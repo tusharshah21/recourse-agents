@@ -51,6 +51,7 @@ th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
 .badge { display: inline-block; padding: 0.05rem 0.45rem; border-radius: 0.3rem; font-size: 0.75rem; border: 1px solid var(--line); }
 .badge.warn { color: var(--warn); border-color: var(--warn); }
 .badge.bad { color: var(--bad); border-color: var(--bad); }
+.badge.good { color: var(--good); border-color: var(--good); }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .panel { background: var(--panel); border: 2px solid var(--line); border-radius: 0.3rem; padding: 1rem; box-shadow: 4px 4px 0 #000; }
 .split .panel h2 { margin-top: 0; }

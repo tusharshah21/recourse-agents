@@ -5,7 +5,7 @@
 // Every signature is from the verified sources on Sourcify; every step reads chain state first, so a rerun only does
 // what is missing. Dry run unless --execute.
 import { join } from "node:path";
-import { loadEnv, need, sepoliaChain } from "@recourse/shared";
+import { erc7930, loadEnv, need, sepoliaChain } from "@recourse/shared";
 import { loadWorld } from "@recourse/shared/world";
 import {
   concat,
@@ -29,7 +29,6 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { EXECUTE, ROOT, setEnvLines } from "../testnet/common";
-import { erc7930 } from "./erc7930";
 
 const registrarAbi = parseAbi([
   "function isAvailable(string label) view returns (bool)",
