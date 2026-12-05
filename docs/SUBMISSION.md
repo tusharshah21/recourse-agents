@@ -61,7 +61,7 @@ Agents are named and described through ENS: owned subnames under `recourse-agent
 
 ### Tachi
 
-[[PLACEHOLDER: Tachi deployment (second escrow deployment on Bitcoin Signet with one release and one refund) is not built yet; fill in or drop this track]]
+Not pursued (D-025): we did not deploy to Bitcoin Signet, so we are not entering this track. The time went into outside users and the demo video instead.
 
 ## Hackathon disclosure
 

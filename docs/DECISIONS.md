@@ -190,3 +190,10 @@ Options considered: (A) leave the refusal out of the town; (B) have the dashboar
 Decision: C. B would invent an event, which the town must never do. A drops the beat that shows the score being used. The demo buyers are run by the deployer, so the deployer creates a decisions topic (`pnpm testnet:hcs --decisions --execute`, submit key = the deployer, no admin key) and `pnpm testnet:demo` submits one JSON `RefusalRecord` (`packages/hedera/src/ledger.ts`) when its third buyer is refused: buyer, seller, the failed checks, and the Hedera block at decision time so the town can order it among escrow events. The world config gains `hcsDecisionsTopic`; the dashboard reads the topic through the mirror node and skips anything that is not a refusal of one of our sellers (`townRefusals`, tested). Kept off the D-023 ledger topic because that topic is Diligence's books, and its submit key is Diligence's.
 Consequences / risks: The record is the demo operator's own statement that its buyer refused; it proves the decision was logged at that time, not that the firewall ran as claimed (the firewall itself is in the repo and tested). Only the demo's buyers write here: other buyers' refusals are not visible.
 
+## D-025: The Tachi track is not pursued
+Date: 2026-12-05 (architect)
+Context: The brief planned a second escrow deployment on Tachi (Bitcoin Signet) with one release and one refund. The Tachi key exists (`0x2ba88F23b5cB1723c1164DDC830eF5C287947b20`), but the developer has no Signet sats to pay for the deployment and the two jobs.
+Options considered: (A) keep the track open and wait for sats; (B) drop it now and spend the remaining days on outside users and the demo video.
+Decision: B, unless the developer gets Signet sats today. SUBMISSION.md says "not pursued" under Tachi, the README no longer claims a second deployment, and the tracker item is closed.
+Consequences / risks: One fewer prize track. The base `RecourseEscrow` has no Hedera code (that lives in `RecourseEscrowHedera`, D-003), and `packages/shared` already knows the Tachi chain, so reopening it means a Tachi deploy script, two demo jobs and the sats; nothing here blocks that.
+

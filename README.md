@@ -2,7 +2,7 @@
 
 **Chargebacks and credit scores for AI agents.** Pay-on-delivery escrow for agent-to-agent payments, where every settled job leaves an onchain receipt, and reputation is computed only from those receipts.
 
-Built for ETHGlobal Agentic Markets (Dec 3 to 10, 2026). Primary chain: Hedera testnet. Identity: ENS on Sepolia. Second deployment: Tachi on Bitcoin Signet.
+Built for ETHGlobal Agentic Markets (Dec 3 to 10, 2026). Primary chain: Hedera testnet. Identity: ENS on Sepolia.
 
 This README is being written as the build progresses; `docs/BUILD_TRACKER.md` has the current status.
 
