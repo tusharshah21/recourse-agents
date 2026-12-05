@@ -315,6 +315,11 @@ Each agent registered itself, so its `agentWallet` metadata is its own address (
 - Hedera's `validate-submission` skill (hedera-dev/hedera-skills, plugin hackathon-helper; a 7-criterion rubric, not a pass/fail list) run against the repo. Fixed now (text): ecosystem pieces named, business model and why on chain, roadmap and adoption path, transactions per job. Left open: **Validation** (no outside user or written feedback yet; the biggest gap, 15% of its rubric: one outside buyer or quote, logged in the real revenue log, closes it), ecosystem partners (no HashPack, WalletConnect or SaucerSwap integration; not planned), and a TPS projection beyond transactions per job (not written, to avoid inventing load numbers).
 - Fix: images under `docs/img` had the executable bit from the Windows mount; cleared.
 
+### 2026-12-05, game upgrade (from ~10:35 UTC; the developer pushed the stand-out pass first)
+- Developer request, architect-scoped (D-027): one character per job, the pages as buildings, behind `NEXT_PUBLIC_TOWN_PLACES`. Committed default off (bcf3799), switched on (f4d43d2) after every check passed, well before the 15:00 UTC (20:30 IST) decision time.
+- Checks, headless against a local build with the hosted world (this machine cannot resolve `*.vercel.app`), run on the build with no flag set, so on by default: 1920 x 1080 and 1366 x 768; Diligence's probe and Shady's double scam each with two job characters at once and one highlighted; Watchtower panel open with the live Sybil page and 28 HashScan links; no header in the panel; Esc closes it, from the town and from inside the frame; keyboard: Places menu and building labels open panels with Enter; deep link /sybil opens the town with the panel; /agents?page is the plain page; event-log row click marks its character; no console errors. Time from click to panel, measured in the page: 633 to 666 ms, and 9 to 34 ms with reduced motion. Dashboard tests, the no-config check and the full local CI equivalent (11 steps) pass. Screenshots: `docs/img/places-*.png`.
+- The latest run never has more than two jobs open at once (blocks 43945329 to 43945382), so two job characters is the most on screen; nothing is added to fill the town.
+
 ## Timeline notes
 
 - Kickoff: 2026-12-03 17:00 UTC. First commit of this repository: 2026-12-04 (session 1). No code predates kickoff (D-001).

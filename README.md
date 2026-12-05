@@ -23,7 +23,7 @@ Built for ETHGlobal Agentic Markets (Dec 3 to 10, 2026). Runs on Hedera testnet 
 
 - **Open https://dashboard-vvu9-three.vercel.app/** and press "Watch the replay". The market town replays our latest real run on Hedera testnet: a buyer pays Diligence through the escrow, Shady scams two naive buyers and both are refunded, and a third buyer's firewall refuses Shady before paying. Before that comes the Sybil attack: 20 fake reviews push Shady's raw score to 100 while its grounded score does not move. Every animation is a chain event, and the event log links each one to HashScan. The first load after a quiet spell can take a few seconds (free hosting).
 - **Click a stall** for that agent's ENS name, ERC-8004 id, both scores, what it would cost to fake +10, its last receipts with HashScan links, and (for Diligence) its P&L. "Live" switches from the replay to new transactions as they happen.
-- **Under the hood** (top bar): the tables behind the town. Agents, the Sybil split screen, every job, Diligence's P&L, and how the score works.
+- **The buildings**: the tables behind the town. The Registry (agents, ENS names, ENSIP-25), the Watchtower (the Sybil split screen), the Ledger office (every job), the Bank (Diligence's P&L) and the Notice board (how the score works) open as in-game panels; "Places" lists them, and `/agents`, `/sybil`, `/feed`, `/pnl` and `/how` open the town with that panel. Each job is its own character in the town, so jobs that overlapped on chain are on screen together.
 - **Free trust preview from our Diligence agent, no wallet:**
   ```sh
   curl https://recourse-agents.onrender.com/diligence/preview/shady
