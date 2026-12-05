@@ -15,6 +15,8 @@ async function main() {
     const a = world.accounts;
     const startBalance = await world.reader.readContract({ address: world.token, abi: erc20Abi, functionName: "balanceOf", args: [a.diligence.address] });
     console.log(`\nLocal world: escrow ${world.escrow} (100 bps), agents at ${d.base}\n`);
+    const ucp = (await (await fetch(`${d.base}/.well-known/ucp`)).json()) as { services: unknown[]; payment_handlers: { escrow: string }[] };
+    expect(ucp.services.length === 4 && ucp.payment_handlers[0]?.escrow === world.escrow, "/.well-known/ucp lists the 4 agents and this escrow");
 
     console.log("1. Happy path: the buyer asks Diligence whether the Prober is safe to hire");
     const happy = await checkAgent(buyer("buyer"), directory, "diligence", "prober");

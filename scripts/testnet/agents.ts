@@ -61,6 +61,10 @@ export async function startTestnetAgents(t: Testnet, world: WorldConfig, o: Test
     maxSanePrice: 1_000_000n,
     balanceFloor: parseUnits(t.env.DILIGENCE_BALANCE_FLOOR, 6),
     diligencePolicy: policy,
+    tokenSymbol: world.tokenSymbol,
+    identities: Object.fromEntries(
+      world.agents.filter((a) => a.role !== "buyer").map((a) => [a.name, { ens: `${a.name}.${t.env.ENS_PARENT_NAME}`, erc8004Id: a.erc8004Id }]),
+    ),
     log,
   });
   return { agents, directory, scorer, policy, log };

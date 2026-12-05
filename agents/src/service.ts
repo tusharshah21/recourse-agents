@@ -8,6 +8,7 @@ import {
   FileIntentStore,
   MemoryDeliveryStore,
   MemoryIntentStore,
+  sendJson,
   serve,
   UpstashDeliveryStore,
   UpstashIntentStore,
@@ -25,6 +26,7 @@ import { createDiligence } from "./diligence";
 import { createJudge } from "./judge";
 import { proberRoute } from "./prober";
 import { shadyRoute } from "./shady";
+import { ucpManifest, type UcpInput } from "./ucp";
 
 export interface AgentsConfig {
   port: number;
@@ -48,6 +50,9 @@ export interface AgentsConfig {
   balanceFloor: bigint;
   diligencePolicy: FirewallPolicy;
   judgeRetryDelaysMs?: number[];
+  /** For the UCP-style /.well-known/ucp document: the token's symbol and each agent's ENS name and ERC-8004 id. */
+  tokenSymbol?: string;
+  identities?: UcpInput["identities"];
   log: Logger;
 }
 
@@ -56,9 +61,24 @@ export const SELLER_TERMS = { deadlineSeconds: 600, reviewWindowSeconds: 300 };
 
 export async function startAgents(c: AgentsConfig) {
   const handlers: Partial<Record<(typeof AGENT_NAMES)[number], Handler>> = {};
+  const wellKnown: Handler = (req, res, path) => {
+    if (req.method !== "GET" || path !== "/ucp") return Promise.resolve(false);
+    const manifest = ucpManifest({
+      base: (c.publicUrl ?? srv.url).replace(/\/$/, ""),
+      chainId: c.chainId,
+      escrow: c.escrow,
+      token: c.token,
+      tokenSymbol: c.tokenSymbol ?? "USDC",
+      evaluator: c.wallets.judge.account.address,
+      prices: c.prices,
+      identities: c.identities ?? {},
+    });
+    sendJson(res, 200, manifest, { "access-control-allow-origin": "*" });
+    return Promise.resolve(true);
+  };
   const srv = await serve(
     c.port,
-    AGENT_NAMES.map((name) => ({ prefix: `/${name}`, handler: (...a) => handlers[name]!(...a) })),
+    [...AGENT_NAMES.map((name) => ({ prefix: `/${name}`, handler: (...a: Parameters<Handler>) => handlers[name]!(...a) })), { prefix: "/.well-known", handler: wellKnown }],
     (err) => c.log.error("unhandled", { error: (err as Error).message }),
     { stores: c.kv ? "upstash" : c.dataDir ? "files" : "memory" },
   );
