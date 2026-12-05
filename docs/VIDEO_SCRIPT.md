@@ -28,7 +28,7 @@ Read the voiceover as written; every number on screen is a real testnet transact
 The home page replays the latest real run by default, so a fresh run before recording becomes the replay.
 
 1. Run `pnpm testnet:bootstrap` (dry run). If it lists any agent below 4 HBAR or a USDC grant, run it again with `--execute`.
-2. Run `pnpm video:run`. It runs the hosted demo with 60-second pauses between the three acts (happy path, with buyer and buyer2 each buying a report at once; double scam; third buyer) and prints each HashScan link. Render must run commit 47e5eef or later (Manual Deploy), or Diligence's second probe purchase fails. Keep the release and refund links for the 2:30 shot.
+2. Run `pnpm video:run`. It runs the hosted demo with 60-second pauses between the three acts (happy path, with buyer and buyer2 each buying a report at once; double scam; third buyer) and prints each HashScan link. Render must run commit 47e5eef or later, or Diligence's second probe purchase fails: pushes deploy once CI passes, so check the Render **Events** tab shows a finished deploy of the latest pushed commit (if not, **Manual Deploy**). Keep the release and refund links for the 2:30 shot.
 3. About a minute after it finishes, open https://dashboard-vvu9-three.vercel.app/ in a private window. The bar should read "latest demo run (" with today's time. Record the whole replay once: the Sybil segment (about 40 seconds) plays first, then the run, then it loops. Cut it apart in the edit; do not speed it up.
 
 ## Recording checklist

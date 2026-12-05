@@ -10,7 +10,9 @@ services:
     buildCommand: corepack enable && pnpm install --frozen-lockfile
     startCommand: pnpm agents:serve
     healthCheckPath: /health
-    autoDeploy: false
+    # Deploy each push to main, but only once every GitHub Actions check on that commit passes (ci.yml);
+    # a failed or missing check means no deploy. Replaces the deprecated autoDeploy field.
+    autoDeployTrigger: checksPass
     envVars:
       - key: NODE_VERSION
         value: "22"

@@ -117,7 +117,7 @@ Research and planning documents (`docs/pre-event/`) were prepared before kickoff
 - [ ] Every row of `docs/LINKS.md` opens logged out, including the dashboard click-list.
 - [ ] `pnpm testnet:outside` run within the last hour; the outside-revenue placeholder above replaced with its result (and the tracker's real revenue log updated).
 - [ ] The P&L numbers quoted anywhere match the dashboard's `/pnl` at submission time, or are marked "as of" a time.
-- [ ] `curl https://recourse-agents.onrender.com/.well-known/ucp` returns the manifest (Render deploys are manual: click "Manual Deploy" after pushing).
+- [ ] `curl https://recourse-agents.onrender.com/.well-known/ucp` returns the manifest (Render deploys each push to `main` once CI passes; if the latest deploy in the Render **Events** tab is not the pushed commit, check the GitHub Actions run, then click "Manual Deploy").
 - [ ] Video uploaded (unlisted is fine): 2 to 4 minutes (uploads outside that are rejected), your own voice (no TTS or AI voice), no speed-up, at least 720p; URL filled in above and in the README's "Demo video" line.
 - [ ] No `PLACEHOLDER` left in this file: `grep -n PLACEHOLDER docs/SUBMISSION.md`.
 - [ ] Opt into Finalist and Partner Prizes; select Hedera ("Most Profitable Agent") and ENS ("Best Integration of AI Agents with ENSv2"). Not Tachi.

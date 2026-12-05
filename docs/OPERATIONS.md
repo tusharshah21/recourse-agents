@@ -29,6 +29,10 @@ Balances on Dec 5, 07:30 UTC: deployer 54.5 HBAR; agents 3.6 to 6.9 HBAR (buyer 
 
 One HTTP monitor on https://recourse-agents.onrender.com/health every 5 minutes (docs/HOSTING.md, step 3). Free Render services sleep after 15 minutes without traffic, so this monitor is what keeps the service awake for judges and for the publisher's 30-minute passes. If UptimeRobot reports it down for more than 10 minutes, open the Render dashboard (next section).
 
+## Pushing redeploys Render (and Vercel)
+
+Since Dec 5, every push to `main` redeploys the hosted agents on Render once CI passes (`autoDeployTrigger: checksPass`, `docs/HOSTING.md` section 2), and Vercel redeploys the dashboard on every push. During judging (after the Dec 6 submission), do not push unless it is a fix for something broken: each push restarts the agents a judge may be buying from, and a red CI run blocks the deploy silently. Push docs-only changes after judging. If a fix is urgent, run the local CI first (all steps), push, watch the GitHub Actions run go green and the Render deploy finish, then follow the steps below.
+
 ## If Render restarts or redeploys
 
 Nothing is lost: deliveries and purchase intents are in Upstash, and scores, receipts and jobs are rebuilt from the chain on every start.

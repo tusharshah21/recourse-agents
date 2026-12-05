@@ -27,7 +27,7 @@ Pick the service URL first. Render names a free web service `https://<service-na
 6. Tell Claude the URL. Claude then runs `pnpm testnet:register --execute` (each agent's ERC-8004 card gets its hosted endpoint, setAgentURI) and `pnpm testnet:demo --execute --hosted --demo-token` (the demo story against the hosted agents, https checks on).
 7. When Circle USDC lands and the USDC bootstrap has run: `pnpm testnet:world-json` (no flag), re-paste `RECOURSE_WORLD_JSON`, **Manual Deploy**.
 
-Deploys are manual (`autoDeploy: false`): after pushing, click **Manual Deploy** when you want the hosted service updated.
+Deploys are automatic once CI passes (`autoDeployTrigger: checksPass` in `render.yaml`, Render's "After CI Checks Pass"): every push to `main` redeploys the hosted service, but only after every GitHub Actions check on that commit succeeds. If a check fails, or none ran, Render does not deploy, and the service keeps running the previous commit. The Blueprint syncs `render.yaml` on push, so the push that adds this setting turns it on. To confirm, open the service's **Settings** > **Build & Deploy**: **Auto-Deploy** should read "After CI checks pass". **Manual Deploy** still works at any time, for example after changing an environment variable. Because a push now restarts the hosted agents, see `docs/OPERATIONS.md` before pushing during judging.
 
 ## 3. UptimeRobot (keeps the free service awake)
 

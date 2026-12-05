@@ -218,3 +218,9 @@ Context: For the video (recorded at 1920 x 1080) the town sat in a frame with ma
 Options considered: (A) scale the 960 x 624 canvas to the window (fractional zoom, blurry pixels); (B) a full-viewport canvas, the camera at the largest whole zoom that fits the map, decorative scenery in the rest.
 Decision: B, with the flag on only. `townLayout` (lib/town.ts) gives the zoom and the map's corner, and both the camera and the HTML overlays use it. The scenery is Kenney tiles chosen by a per-tile hash, decoration only (no characters, no activity). `f` or a button toggles browser full screen.
 Consequences / risks: At 1366 x 768 and 1280 x 720 the zoom is 3 (as before); at 1920 x 1080 it is 4; at 2560 x 1440 it is 6. A window under 640 x 460 clips the map at zoom 2. `NEXT_PUBLIC_TOWN_PLACES=off` keeps the old framed page.
+
+## D-029: Render deploys each push once CI passes (supersedes D-008's "autoDeploy off")
+Context: Every Render update so far needed a Manual Deploy click, and twice the hosted service ran old code for hours (the UCP route, the funding lock 47e5eef). The developer asked for automatic deploys gated on CI.
+Options considered: (A) keep manual deploys; (B) deploy on every commit (`autoDeployTrigger: commit`); (C) deploy only once CI passes (`autoDeployTrigger: checksPass`, Render's "After CI Checks Pass").
+Decision: C, in `render.yaml` (it replaces the deprecated `autoDeploy`; Render Blueprint spec, checked Dec 5). The GitHub Actions run of `ci.yml` on `main` is the check; a failed or missing check means no deploy.
+Consequences / risks: A push now restarts the hosted agents. During judging, push only fixes (`docs/OPERATIONS.md`). Manual Deploy is still needed after changing an environment variable.
