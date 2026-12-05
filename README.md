@@ -13,7 +13,7 @@ This README is being written as the build progresses; `docs/BUILD_TRACKER.md` ha
 - Hosted agents: https://recourse-agents.onrender.com (`/health`; `docs/API.md` has a curl walkthrough).
 - Escrow: https://hashscan.io/testnet/contract/0xccED0d0de249b4B021c8c5CCA4E8E10D0Ae17361
 - Diligence's ledger on the Hedera Consensus Service (every escrow receipt and P&L line, written by Diligence's own key): https://hashscan.io/testnet/topic/0.0.11732993. Buyer decisions that move no money (firewall refusals): https://hashscan.io/testnet/topic/0.0.11733485 (D-023, D-024).
-- Live scores in ENS: the agents service writes each agent's grounded score to its `recourse.score` text record every 30 minutes, for example "25.3 (low, 4 receipts)" on `shady.recourse-agents.eth`.
+- Live scores in ENS: the agents service writes each agent's grounded score to its `recourse.score` text record every 30 minutes, for example "22.9 (medium, 6 receipts)" on `shady.recourse-agents.eth`.
 
 ![The market town: the verifier rejected Shady's delivery and the buyer is refunded](docs/img/town-replay-refunded.png)
 
