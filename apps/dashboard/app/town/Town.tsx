@@ -4,7 +4,7 @@
 // N real events (default 20) at a watchable pace, clearly labelled; nothing is ever invented.
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { townStart, type TownData, type TownEvent } from "../../lib/town";
+import { OPERATOR_LABEL, townStart, type TownData, type TownEvent } from "../../lib/town";
 import { EventBus, type Selection } from "./EventBus";
 
 const PhaserTown = dynamic(() => import("./PhaserTown"), { ssr: false, loading: () => <p className="muted">Loading the town...</p> });
@@ -20,7 +20,7 @@ interface Line {
 const short = (a: string) => `${a.slice(0, 6)}...${a.slice(-4)}`;
 
 function describe(e: TownEvent, d: TownData): Line {
-  const who = (a: string) => d.agents.find((x) => x.address.toLowerCase() === a.toLowerCase())?.name ?? `visitor ${short(a)}`;
+  const who = (a: string) => d.agents.find((x) => x.address.toLowerCase() === a.toLowerCase())?.name ?? (a.toLowerCase() === d.operator?.toLowerCase() ? OPERATOR_LABEL : `visitor ${short(a)}`);
   const amt = e.amount ? `${(Number(e.amount) / 10 ** d.tokenDecimals).toString()} ${d.tokenSymbol}` : "";
   const score = e.scoreBefore !== undefined && e.scoreAfter !== undefined ? `; ${who(e.seller)}'s grounded score ${e.scoreBefore} to ${e.scoreAfter}` : "";
   const href = e.link ?? (e.tx ? `${d.links.tx}${e.tx}` : null);
@@ -69,7 +69,7 @@ export function Town() {
     const begin = () => {
       if (!ready || !data) return;
       const start = townStart(data, n);
-      EventBus.emit("cast", { agents: data.agents, scores: start.scores, links: { escrow: data.links.escrow, account: data.links.account } });
+      EventBus.emit("cast", { agents: data.agents, scores: start.scores, links: { escrow: data.links.escrow, account: data.links.account }, operator: data.operator });
       for (const e of data.events) seen.add(e.key);
       queue.push(...start.queue);
       if (n === null) setCaption({ key: "live", text: "Live: waiting for the next real transaction on Hedera testnet (checked every 10 s).", href: null, tone: "muted" });

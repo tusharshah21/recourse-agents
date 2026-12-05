@@ -49,7 +49,9 @@ export default async function PnlPage() {
             <td>{fmt(p.demoRevenue)}</td>
           </tr>
           <tr>
-            <td className="muted">Escrow fees on those sales (already netted above)</td>
+            <td className="muted">
+              Escrow fees on those sales (already netted above){p.operator && <>, paid to <Addr a={p.operator} /></>}
+            </td>
             <td className="muted">{fmt(p.fees)}</td>
           </tr>
           <tr>

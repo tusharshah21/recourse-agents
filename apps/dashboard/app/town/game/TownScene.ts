@@ -2,7 +2,7 @@
 // chain event that React sends through the EventBus, then reports "done". It never reads the chain itself.
 // Art: Kenney Tiny Town and Tiny Dungeon (CC0, docs/CREDITS.md), 16 px tiles drawn at 3x.
 import * as Phaser from "phaser";
-import type { TownAgent, TownEvent } from "../../../lib/town";
+import { OPERATOR_LABEL, type TownAgent, type TownEvent } from "../../../lib/town";
 import { EventBus, type TownCast } from "../EventBus";
 
 const S = 3;
@@ -60,6 +60,7 @@ export class TownScene extends Phaser.Scene {
   private spark!: Phaser.GameObjects.Particles.ParticleEmitter;
   private puff!: Phaser.GameObjects.Particles.ParticleEmitter;
   private links = { escrow: "", account: "" };
+  private operator: string | null = null;
 
   constructor() {
     super("town");
@@ -128,6 +129,7 @@ export class TownScene extends Phaser.Scene {
   private setCast(c: TownCast) {
     // Recast (a replay restarting) keeps the map and resets badges and visitors.
     this.links = c.links;
+    this.operator = c.operator && lower(c.operator);
     for (const b of this.buyers.values()) b.sprite.destroy();
     this.buyers.clear();
     const sellers = c.agents.filter((a) => a.role !== "buyer").slice(0, STALL_LEFT.length);
@@ -174,7 +176,7 @@ export class TownScene extends Phaser.Scene {
     o.setInteractive({ useHandCursor: true }).on("pointerdown", () => EventBus.emit("select", what()));
   }
 
-  private buyerActor(address: string, frame: number, name?: string): Actor {
+  private buyerActor(address: string, frame: number, name?: string, title = name): Actor {
     const key = lower(address);
     const seller = this.sellers.get(key);
     if (seller) return seller.actor; // Diligence buys from its own stall
@@ -185,7 +187,7 @@ export class TownScene extends Phaser.Scene {
     const sprite = this.tile("dungeon", frame, home.x, home.y, 5).setAlpha(0);
     const text = this.label(home.x, home.y + 0.8 * T, name ?? `visitor ${short(address)}`, 11);
     this.tweens.add({ targets: sprite, alpha: 1, duration: 300 });
-    this.clickable(sprite, () => ({ title: name ?? `visitor ${address}`, links: [{ label: "HashScan account", href: `${this.links.account}${address}` }] }));
+    this.clickable(sprite, () => ({ title: title ?? `visitor ${address}`, links: [{ label: "HashScan account", href: `${this.links.account}${address}` }] }));
     sprite.once(Phaser.GameObjects.Events.DESTROY, () => text.destroy());
     const actor = { sprite, home };
     this.buyers.set(key, actor);
@@ -193,7 +195,9 @@ export class TownScene extends Phaser.Scene {
   }
 
   private visitor(address: string) {
-    return this.buyerActor(address, F.visitors[this.buyers.size % F.visitors.length]!);
+    const frame = F.visitors[this.buyers.size % F.visitors.length]!;
+    // The full label is too wide for a buyer slot: the sprite says "Recourse operator", its click title and the captions say it all.
+    return lower(address) === this.operator ? this.buyerActor(address, frame, "Recourse operator", OPERATOR_LABEL) : this.buyerActor(address, frame);
   }
 
   // ---- motion helpers ----

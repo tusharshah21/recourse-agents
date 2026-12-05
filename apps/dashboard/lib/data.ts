@@ -8,7 +8,7 @@ import { hederaChain, sepoliaChain } from "@recourse/shared";
 import { loadWorld, type WorldConfig } from "@recourse/shared/world";
 import { createPublicClient, getAddress, http, keccak256, parseAbi, toHex, type Address } from "viem";
 import { swr } from "./swr";
-import { townEvents, townRefusals, type TownData } from "./town";
+import { OPERATOR_LABEL, townEvents, townRefusals, type TownData } from "./town";
 
 // An empty variable (as Vercel and shells can leave them) means "use the default", hence `||`, not `??`.
 const env = (key: string, fallback: string) => process.env[key] || fallback;
@@ -41,7 +41,19 @@ function chain() {
 
 export const link = hashscan;
 export const isDemoToken = (w: WorldConfig) => /demo/i.test(w.tokenSymbol);
-export const nameOf = (a: Address) => getWorld()?.agents.find((x) => getAddress(x.address) === getAddress(a))?.name ?? null;
+/** The escrow's fee recipient, which is our deployer; null if the read fails (it then shows as a bare address). */
+const operator = swr(
+  () => chain().reader.readContract({ address: world().escrow, abi: parseAbi(["function feeRecipient() view returns (address)"]), functionName: "feeRecipient" }).catch(() => null),
+  CACHE_SECONDS * 1000,
+);
+/** Our agent's name, or the operator label for the fee recipient, or null for anyone else. */
+export async function nameOf(a: Address) {
+  const agent = getWorld()?.agents.find((x) => getAddress(x.address) === getAddress(a));
+  if (agent) return agent.name;
+  if (!getWorld()) return null;
+  const op = (await operator()).value;
+  return op && getAddress(op) === getAddress(a) ? OPERATOR_LABEL : null;
+}
 
 // ENS (Sepolia, ENSv2, the contract set the official ENS app reads, D-020): names resolve through viem's default
 // (canonical) universal resolver; ENS_UNIVERSAL_RESOLVER overrides it.
@@ -134,7 +146,7 @@ export async function feed() {
 /** The market town's agents and event list (lib/town.ts), from the same cached snapshot and jobs as the pages. */
 export async function townData() {
   const w = world();
-  const [{ value: s, at }, { value: list }, { value: ensViews }, { value: refused }] = await Promise.all([snap(), allJobs(), ensAll(), refusals()]);
+  const [{ value: s, at }, { value: list }, { value: ensViews }, { value: refused }, { value: op }] = await Promise.all([snap(), allJobs(), ensAll(), refusals(), operator()]);
   const { scorer, params } = chain();
   const agents = w.agents.map((a) => {
     const g = scorer.scoreIn(s, a.address).grounded;
@@ -151,15 +163,15 @@ export async function townData() {
     };
   });
   const events = townEvents(list, s.book.rows, explainFeedback(s.feedback, s.book.rows), { token: w.token, params, sellers: w.agents.map((a) => a.address), refusals: refused });
-  const data: TownData = { at, tokenSymbol: w.tokenSymbol, tokenDecimals: w.tokenDecimals, links: { escrow: link.contract(w.escrow), account: link.account(""), tx: link.tx("") }, agents, events };
+  const data: TownData = { at, tokenSymbol: w.tokenSymbol, tokenDecimals: w.tokenDecimals, links: { escrow: link.contract(w.escrow), account: link.account(""), tx: link.tx("") }, agents, operator: op, events };
   return data;
 }
 
 export async function diligencePnl() {
   const d = world().agents.find((a) => a.role === "diligence");
   if (!d) return null;
-  const { value: s, at } = await snap();
-  return { agent: d, at, ...pnl(d.address, world().agents.filter((a) => a.demoAgent).map((a) => a.address), s.book.rows) };
+  const [{ value: s, at }, { value: op }] = await Promise.all([snap(), operator()]);
+  return { agent: d, at, operator: op, ...pnl(d.address, world().agents.filter((a) => a.demoAgent).map((a) => a.address), s.book.rows) };
 }
 
 export const fmt = (units: bigint) => {

@@ -8,6 +8,8 @@ export interface TownCast {
   scores: Record<string, number>;
   /** HashScan links: the escrow contract, and the prefix an account id or address is appended to. */
   links: { escrow: string; account: string };
+  /** The escrow's fee recipient (our deployer), named instead of shown as a visitor. */
+  operator: string | null;
 }
 export interface Selection {
   title: string;

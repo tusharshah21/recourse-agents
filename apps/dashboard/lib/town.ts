@@ -22,6 +22,9 @@ export interface TownEvent {
   scoreAfter?: number;
 }
 
+/** How the escrow's fee recipient (our deployer) is named wherever it appears. */
+export const OPERATOR_LABEL = "Recourse operator (deployer, fee recipient)";
+
 export interface TownAgent {
   name: string;
   role: string;
@@ -41,6 +44,8 @@ export interface TownData {
   /** HashScan: the escrow contract page, and the prefixes an account or a transaction hash is appended to. */
   links: { escrow: string; account: string; tx: string };
   agents: TownAgent[];
+  /** The escrow's fee recipient (our deployer), or null if it could not be read. */
+  operator: Address | null;
   events: TownEvent[];
 }
 
