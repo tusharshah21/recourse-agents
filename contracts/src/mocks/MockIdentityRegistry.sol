@@ -32,7 +32,9 @@ contract MockIdentityRegistry {
     }
 
     function getMetadata(uint256 agentId, string calldata key) external view returns (bytes memory) {
-        if (keccak256(bytes(key)) != keccak256("agentWallet") || _agentWallet[agentId] == address(0)) return "";
+        if (keccak256(bytes(key)) != keccak256("agentWallet") || _agentWallet[agentId] == address(0)) {
+            return "";
+        }
         return abi.encodePacked(_agentWallet[agentId]);
     }
 
