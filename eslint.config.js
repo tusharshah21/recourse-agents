@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", "contracts/**", "**/.next/**", "**/dist/**", ".recourse/**"],
+    ignores: ["**/node_modules/**", "contracts/**", "**/.next/**", "**/dist/**", ".recourse/**", "video/**"],
   },
   js.configs.recommended,
   {
