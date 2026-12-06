@@ -164,7 +164,7 @@ Claude Code (Anthropic) wrote most of the code in this repository, from the deve
 
 The developer chose the problem and the product direction, the gamified market town, and the decision to restart in a clean repository after kickoff; set up every key, wallet and account and every hosting deploy (Render, Vercel); tested on the live networks; and reviewed every handoff.
 
-The trail is in the repository: the pre-kickoff spec and research (`docs/process/pre-event/`), every decision with its reasoning (`docs/process/DECISIONS.md`), the build log with transactions and open questions (`docs/process/BUILD_TRACKER.md`), and the session handoffs (`docs/process/handoff/`).
+The trail is in the repository: the pre-kickoff spec (`docs/process/pre-event/`), every decision with its reasoning (`docs/process/DECISIONS.md`), and the build log with transactions, open questions and a dated entry per session (`docs/process/BUILD_TRACKER.md`).
 
 Start at [docs/process/README.md](docs/process/README.md): what each of those files is, and how the developer, Claude Code and the architect used them.
 

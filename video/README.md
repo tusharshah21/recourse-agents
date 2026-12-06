@@ -1,6 +1,6 @@
 # Demo video
 
-A Remotion project that cuts the submission video from the developer's face-cam takes and real screen captures of the dashboard. It is not part of the pnpm workspace, CI or the deployed app. The script is [docs/VIDEO_SCRIPT.md](../docs/VIDEO_SCRIPT.md); its sections and lines are in `src/script.ts`.
+A Remotion project that cuts the submission video from the developer's face-cam takes and real screen captures of the dashboard. It is not part of the pnpm workspace, CI or the deployed app. The script (once `docs/VIDEO_SCRIPT.md`, now only in git history) is in `src/script.ts`, section by section.
 
 Media stays out of git: `public/capture/` (the screen captures, with their timings in `src/capture.json`), `input/` (the take as recorded, one continuous file `recourse.mp4`, and its transcript), `public/takes/` (the take after `prep.py`) and `out/`.
 

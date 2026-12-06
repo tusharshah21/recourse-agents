@@ -1,4 +1,4 @@
-// The final script (docs/VIDEO_SCRIPT.md), section by section: face-cam size, transition in, the script's own
+// The final video script (docs/VIDEO_SCRIPT.md until Dec 6; git history keeps it), section by section: face-cam size, transition in, the script's own
 // estimate (used until the developer's take for that section exists) and the spoken lines with their pause marks.
 export type Cam = "large" | "small" | "hidden";
 export type Section = { id: string; cam: Cam; fadeIn: boolean; estimate: number; lines: string[] };

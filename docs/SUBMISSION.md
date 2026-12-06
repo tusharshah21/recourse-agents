@@ -100,7 +100,7 @@ x402r (BackTrack) adds refundable payments to x402 on Base with a refund window 
 
 ## How AI was used
 
-Claude Code (Anthropic) wrote most of the code in this repository, from the developer's direction and written specs, under an architect review loop: a separate Claude chat reviewed each plan and handoff and wrote the next instructions. Claude Code also ran the builds, the tests and the scripted testnet and Sepolia transactions in the developer's environment, as directed. The developer chose the problem and the product direction, the gamified market town, and the decision to restart in a clean repository after kickoff; set up every key, wallet and account and every hosting deploy (Render, Vercel); tested on the live networks; and reviewed every handoff. The trail is in the repository: `docs/process/pre-event/` (spec and research), `docs/process/DECISIONS.md`, `docs/process/BUILD_TRACKER.md` and `docs/process/handoff/`.
+Claude Code (Anthropic) wrote most of the code in this repository, from the developer's direction and written specs, under an architect review loop: a separate Claude chat reviewed each plan and handoff and wrote the next instructions. Claude Code also ran the builds, the tests and the scripted testnet and Sepolia transactions in the developer's environment, as directed. The developer chose the problem and the product direction, the gamified market town, and the decision to restart in a clean repository after kickoff; set up every key, wallet and account and every hosting deploy (Render, Vercel); tested on the live networks; and reviewed every handoff. The trail is in the repository: `docs/process/pre-event/` (spec), `docs/process/DECISIONS.md` and `docs/process/BUILD_TRACKER.md`.
 
 ## Tachi
 
