@@ -80,7 +80,7 @@ export const Zoom: React.FC<{ keys: { at: number; rect: Rect | null }[]; box?: R
  * film so the voice never restarts; sections only change its frame. Crops are in take pixels: the camera looks up,
  * so the face sits at about x 575, y 375.
  */
-const CROP = { small: { x: 385, y: 185, w: 380, h: 380 }, large: { x: 263, y: 0, w: 624, h: 720 } };
+const CROP = { small: { x: 275, y: 110, w: 600, h: 600 }, large: { x: 263, y: 0, w: 624, h: 720 } };
 export const FaceCam: React.FC<{ mode: Cam; take: boolean; label: string }> = ({ mode, take, label }) => {
   const large = mode === "large";
   const box = large ? { left: 80, top: 90, width: 780, height: 900 } : { left: W - 44 - 280, top: H - 44 - 280, width: 280, height: 280 };
