@@ -1,4 +1,4 @@
-import { Audio, Video } from "@remotion/media";
+import { Video } from "@remotion/media";
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 import { loadFont as loadMono } from "@remotion/google-fonts/JetBrainsMono";
 import React from "react";
@@ -75,23 +75,40 @@ export const Zoom: React.FC<{ keys: { at: number; rect: Rect | null }[]; box?: R
   );
 };
 
-/** The developer's take: face-cam and voice. Until the take exists, a placeholder shows where the face-cam goes. */
-export const FaceCam: React.FC<{ id: string; mode: Cam; take: boolean }> = ({ id, mode, take }) => {
-  const src = staticFile(`takes/${id}.mp4`);
-  if (mode === "hidden") return take ? <Audio src={src} /> : null;
+/**
+ * The developer's take (one continuous recording, 1280 x 720): face-cam and voice. One video element for the whole
+ * film so the voice never restarts; sections only change its frame. Crops are in take pixels: the camera looks up,
+ * so the face sits at about x 575, y 375.
+ */
+const CROP = { small: { x: 385, y: 185, w: 380, h: 380 }, large: { x: 263, y: 0, w: 624, h: 720 } };
+export const FaceCam: React.FC<{ mode: Cam; take: boolean; label: string }> = ({ mode, take, label }) => {
   const large = mode === "large";
+  const box = large ? { left: 80, top: 90, width: 780, height: 900 } : { left: W - 44 - 280, top: H - 44 - 280, width: 280, height: 280 };
   const style: React.CSSProperties = large
-    ? { position: "absolute", left: 80, top: 90, width: 780, height: 900, borderRadius: 28, border: `3px solid ${C.line}`, boxShadow: "0 18px 50px rgba(0,0,0,.55)" }
-    : { position: "absolute", right: 44, bottom: 44, width: 280, height: 280, borderRadius: "50%", border: "4px solid rgba(255,255,255,.92)", boxShadow: "0 10px 30px rgba(0,0,0,.55)" };
+    ? { borderRadius: 28, border: `3px solid ${C.line}`, boxShadow: "0 18px 50px rgba(0,0,0,.55)" }
+    : { borderRadius: "50%", border: "4px solid rgba(255,255,255,.92)", boxShadow: "0 10px 30px rgba(0,0,0,.55)" };
+  const c = CROP[large ? "large" : "small"];
+  const k = box.height / c.h;
   return (
-    <div style={{ ...style, overflow: "hidden", background: C.panel }}>
+    <div style={{ position: "absolute", ...box, ...style, overflow: "hidden", background: C.panel, opacity: mode === "hidden" ? 0 : 1 }}>
       {take ? (
-        <Video src={src} objectFit="cover" style={{ width: "100%", height: "100%" }} />
+        <Video src={staticFile("takes/take.mp4")} style={{ position: "absolute", left: -c.x * k, top: -c.y * k, width: 1280 * k, height: 720 * k, maxWidth: "none" }} />
       ) : (
         <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", color: C.muted, fontFamily: MONO, fontSize: large ? 34 : 26, textAlign: "center" }}>
-          {large ? `face-cam (${id}.mp4)` : `cam ${id}`}
+          {large ? `face-cam (${label})` : `cam ${label}`}
         </AbsoluteFill>
       )}
+    </div>
+  );
+};
+
+/** A clearly marked video annotation (not part of the page underneath). */
+export const LowerThird: React.FC<{ label: string; value: string }> = ({ label, value }) => {
+  const frame = useCurrentFrame();
+  return (
+    <div style={{ position: "absolute", left: 90, bottom: 150, background: "rgba(18,21,27,.92)", border: `2px solid ${C.line}`, borderLeft: `6px solid ${C.warn}`, borderRadius: 12, padding: "16px 26px", ...fadeUp(frame, 0) }}>
+      <div style={{ fontFamily: SANS, fontWeight: 600, fontSize: 28, color: C.muted }}>{label}</div>
+      <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: 38, color: C.warn, marginTop: 6 }}>{value}</div>
     </div>
   );
 };
