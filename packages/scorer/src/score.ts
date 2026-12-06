@@ -1,4 +1,4 @@
-// Grounded score (docs/pre-event/SCORE.md; PE-D-014, PE-D-018, PE-D-023, PE-D-027, PE-D-030). Pure: chain data in,
+// Grounded score (docs/process/pre-event/SCORE.md; PE-D-014, PE-D-018, PE-D-023, PE-D-027, PE-D-030). Pure: chain data in,
 // numbers out, so every rule is unit-testable and the dashboard, Diligence and the buyer share one implementation.
 import { getAddress, type Address, type Hex } from "viem";
 
